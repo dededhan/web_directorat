@@ -35,4 +35,18 @@ class HackatonSession extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    public function adminChecklistItems()
+    {
+        return $this->hasMany(HackatonAdminChecklistItem::class, 'hackaton_session_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
+    public function substantifKriterias()
+    {
+        return $this->hasMany(HackatonSubstantifKriteria::class, 'hackaton_session_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
 }

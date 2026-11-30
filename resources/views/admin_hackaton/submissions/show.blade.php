@@ -3,7 +3,7 @@
 @section('contentadmin_hackaton')
     @php
         $sortedSubmissionTahap = $submission->submissionTahap->sortBy(fn($st) => $st->tahap->tahap_ke ?? 0)->values();
-        $defaultActiveTahapKe = $sortedSubmissionTahap->first()?->tahap?->tahap_ke ?? 1;
+        $defaultActiveTahapKe = session('active_tahap_ke', $sortedSubmissionTahap->first()?->tahap?->tahap_ke ?? 1);
     @endphp
     <script>
         window.adminSubmissionDetails = function () {
@@ -471,59 +471,6 @@
             </div>
         </div>
 
-        {{-- Penugasan Reviewer --}}
-        <div class="border-2 border-gray-950 bg-white p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-gray-200 pb-3">
-                <div>
-                    <h2 class="font-bold text-gray-950 uppercase tracking-wider text-xs flex items-center gap-2">
-                        <i class="fas fa-clipboard-check"></i> Reviewer Ditugaskan
-                    </h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Reviewer yang memiliki hak menilai berkas dan memberikan skor pada proposal ini.</p>
-                </div>
-                <button type="button" @click="showAssignReviewer = !showAssignReviewer" class="text-xs font-bold bg-gray-950 text-white px-3 py-1.5 uppercase hover:bg-gray-800">
-                    <i class="fas fa-user-tag mr-1"></i> Atur Reviewer
-                </button>
-            </div>
-
-            {{-- Form Penugasan Reviewer --}}
-            <div x-show="showAssignReviewer" x-cloak class="border-2 border-dashed border-gray-950 bg-amber-50 p-4">
-                <form action="{{ route('admin_hackaton.submissions.assignReviewer', [$session, $submission]) }}" method="POST" class="space-y-4">
-                    @csrf
-                    @method('PATCH')
-                    <p class="text-xs font-bold text-gray-800">Pilih Reviewer:</p>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-60 overflow-y-auto p-2 bg-white border border-gray-300">
-                        @foreach ($availableReviewers as $rev)
-                            <label class="flex items-center gap-2 text-xs text-gray-800 cursor-pointer hover:bg-amber-50 p-1">
-                                <input type="checkbox" name="reviewer_ids[]" value="{{ $rev->id }}"
-                                    {{ $submission->reviewers->contains($rev->id) ? 'checked' : '' }}
-                                    class="w-4 h-4 border-2 border-gray-950">
-                                <div>
-                                    <p class="font-bold">{{ $rev->name }}</p>
-                                    <p class="text-[10px] text-gray-500">{{ $rev->email }}</p>
-                                </div>
-                            </label>
-                        @endforeach
-                    </div>
-                    <div class="flex justify-end gap-2">
-                        <button type="button" @click="showAssignReviewer = false" class="px-3 py-1.5 text-xs font-bold uppercase">Batal</button>
-                        <button type="submit" class="bg-gray-950 text-white px-4 py-1.5 text-xs font-bold uppercase">Simpan Penugasan</button>
-                    </div>
-                </form>
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-                @forelse ($submission->reviewers as $r)
-                    <div class="inline-flex items-center gap-2 border-2 border-gray-950 px-3 py-1.5 text-xs bg-gray-50">
-                        <i class="fas fa-user-shield text-gray-600"></i>
-                        <span class="font-bold text-gray-900">{{ $r->name }}</span>
-                        <span class="text-[10px] text-gray-500">({{ $r->email }})</span>
-                    </div>
-                @empty
-                    <p class="text-xs text-gray-400 italic">Belum ada reviewer yang ditugaskan ke proposal ini.</p>
-                @endforelse
-            </div>
-        </div>
-
         {{-- Tabs Tahapan Evaluasi & Penilaian --}}
         <div class="space-y-4">
             <div class="flex flex-wrap border-b-2 border-gray-950">
@@ -625,40 +572,280 @@
                         </form>
                     </div>
 
-                    {{-- Reviewer Scores & Feedbacks for this Tahap --}}
+                    {{-- Penugasan Reviewer & Hasil Evaluasi Khusus Tahap {{ $tk }} (Tidak Dibagikan ke Tahap Lain) --}}
                     @php
-                        $tahapReviews = $submission->reviews->where('hackaton_tahap_id', $st->hackaton_tahap_id);
+                        $tAdminAssign = $assignmentsByTahap[$st->hackaton_tahap_id]['administratif'] ?? null;
+                        $tSubAssign = $assignmentsByTahap[$st->hackaton_tahap_id]['substantif'] ?? null;
+                        $tAdminReview = $adminReviewsByTahap[$st->hackaton_tahap_id] ?? null;
+                        $tSubReview = $substantifReviewsByTahap[$st->hackaton_tahap_id] ?? null;
+                        $tSubSummary = $substantifSummariesByTahap[$st->hackaton_tahap_id] ?? null;
                     @endphp
-                    <div class="border-2 border-gray-950 bg-white p-6 space-y-4">
-                        <div class="border-b border-gray-200 pb-3 flex items-center justify-between">
-                            <h3 class="font-bold text-gray-950 uppercase tracking-wider text-xs flex items-center gap-2">
-                                <i class="fas fa-star text-amber-500"></i> Hasil Penilaian Reviewer (Tahap {{ $tk }})
-                            </h3>
-                            @if ($tahapReviews->isNotEmpty() && $tahapReviews->whereNotNull('skor')->count() > 0)
-                                <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black px-2.5 py-1">
-                                    Rata-rata Skor: {{ round($tahapReviews->avg('skor'), 1) }} / 100
-                                </span>
-                            @endif
+                    <div x-data="{ showAssignTahap: false }" class="border-2 border-gray-950 bg-white p-6 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+                            <div>
+                                <h3 class="font-bold text-gray-950 uppercase tracking-wider text-xs flex items-center gap-2">
+                                    <i class="fas fa-clipboard-check"></i> Penugasan &amp; Hasil Reviewer — Tahap {{ $tk }}: {{ $st->tahap->nama_tahap }}
+                                </h3>
+                                <p class="text-xs text-gray-500 mt-0.5">Penugasan reviewer khusus untuk <strong>Tahap {{ $tk }}</strong> saja (independen, tidak dibagikan ke tahap lain).</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <a href="{{ route('admin_hackaton.sessions.rubric.index', [$session, 'tahap_id' => $st->hackaton_tahap_id]) }}"
+                                    class="text-xs font-bold border border-gray-950 bg-white hover:bg-gray-100 text-gray-950 px-3 py-1.5 uppercase transition">
+                                    <i class="fas fa-sliders-h mr-1"></i> Rubrik Tahap {{ $tk }}
+                                </a>
+                                <button type="button" @click="showAssignTahap = !showAssignTahap"
+                                    class="text-xs font-bold bg-gray-950 text-white px-3 py-1.5 uppercase hover:bg-gray-800 transition">
+                                    <i class="fas fa-user-tag mr-1"></i> Atur Reviewer Tahap {{ $tk }}
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="space-y-3">
-                            @forelse ($tahapReviews as $rev)
-                                <div class="border-2 border-gray-200 p-4 bg-gray-50 space-y-2 text-xs">
-                                    <div class="flex items-center justify-between">
-                                        <p class="font-bold text-gray-900"><i class="fas fa-user-edit mr-1"></i> {{ $rev->reviewer->name ?? 'Reviewer' }}</p>
-                                        <span class="text-xs font-black bg-gray-950 text-white px-2 py-0.5">
-                                            Skor: {{ $rev->skor ?? '-' }} / 100
-                                        </span>
+                        {{-- Form Penugasan 2-Slot per Tahap --}}
+                        <div x-show="showAssignTahap" x-cloak class="border-2 border-dashed border-gray-950 bg-amber-50 p-5">
+                            <form action="{{ route('admin_hackaton.submissions.assignReviewer', [$session, $submission]) }}" method="POST" class="space-y-4">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="hackaton_tahap_id" value="{{ $st->hackaton_tahap_id }}">
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                    <div>
+                                        <label class="block font-black uppercase tracking-wider text-gray-900 mb-1.5">
+                                            Reviewer Administratif (Kelengkapan Berkas) — Tahap {{ $tk }}
+                                        </label>
+                                        <select name="administratif_reviewer_id"
+                                            class="w-full border-2 border-gray-950 bg-white px-3 py-2 font-semibold focus:outline-none">
+                                            <option value="">— Belum Ditugaskan —</option>
+                                            @foreach ($availableReviewers as $rev)
+                                                <option value="{{ $rev->id }}" {{ $tAdminAssign?->user_id === $rev->id ? 'selected' : '' }}>
+                                                    {{ $rev->name }} ({{ $rev->email }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        @if ($tAdminReview)
+                                            <p class="text-[11px] text-amber-800 mt-1">
+                                                <i class="fas fa-lock mr-1"></i> Review administratif Tahap {{ $tk }} sudah tersimpan.
+                                            </p>
+                                        @endif
                                     </div>
-                                    <p class="text-gray-700 leading-relaxed"><strong class="text-gray-900">Komentar:</strong> {{ $rev->komentar }}</p>
-                                    @if ($rev->penilaian)
-                                        <p class="text-gray-600"><strong class="text-gray-900">Catatan Evaluasi:</strong> {{ $rev->penilaian }}</p>
+
+                                    <div>
+                                        <label class="block font-black uppercase tracking-wider text-gray-900 mb-1.5">
+                                            Reviewer Substantif (Penilaian K1–K5) — Tahap {{ $tk }}
+                                        </label>
+                                        <select name="substantif_reviewer_id"
+                                            class="w-full border-2 border-gray-950 bg-white px-3 py-2 font-semibold focus:outline-none">
+                                            <option value="">— Belum Ditugaskan —</option>
+                                            @foreach ($availableReviewers as $rev)
+                                                <option value="{{ $rev->id }}" {{ $tSubAssign?->user_id === $rev->id ? 'selected' : '' }}>
+                                                    {{ $rev->name }} ({{ $rev->email }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        @if ($tSubReview && !$tSubAssign?->hasConflict())
+                                            <p class="text-[11px] text-amber-800 mt-1">
+                                                <i class="fas fa-lock mr-1"></i> Penilaian substantif Tahap {{ $tk }} sudah tersimpan.
+                                            </p>
+                                        @elseif ($tSubAssign?->hasConflict())
+                                            <p class="text-[11px] text-rose-700 font-bold mt-1">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i> Reviewer sebelumnya menyatakan Konflik Kepentingan — silakan pilih pengganti.
+                                            </p>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-end gap-2 pt-2 border-t border-amber-200">
+                                    <button type="button" @click="showAssignTahap = false" class="px-3 py-1.5 text-xs font-bold uppercase">Batal</button>
+                                    <button type="submit" class="bg-gray-950 text-white px-4 py-1.5 text-xs font-bold uppercase hover:bg-gray-800">Simpan Penugasan Tahap {{ $tk }}</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        {{-- Ringkasan 2 Slot Reviewer untuk Tahap ini --}}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <div class="border-2 border-gray-950 p-4 bg-gray-50 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-500">Review Administratif · Tahap {{ $tk }}</span>
+                                    @if ($tAdminReview)
+                                        <span class="px-2 py-0.5 text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                            {{ $tAdminReview->terpenuhi_count }} / {{ $tAdminReview->total_items }} ({{ number_format($tAdminReview->persentase, 1) }}%)
+                                        </span>
+                                    @elseif ($tAdminAssign)
+                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Menunggu Review</span>
+                                    @else
+                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-gray-200 text-gray-600">Belum Ditugaskan</span>
                                     @endif
                                 </div>
-                            @empty
-                                <p class="text-xs text-gray-400 italic">Belum ada reviewer yang memberikan penilaian untuk Tahap {{ $tk }}.</p>
-                            @endforelse
+                                @if ($tAdminAssign?->reviewer)
+                                    <p class="font-bold text-gray-950 text-sm">
+                                        <i class="fas fa-user-check text-gray-600 mr-1"></i> {{ $tAdminAssign->reviewer->name }}
+                                    </p>
+                                    <p class="text-[11px] text-gray-500">{{ $tAdminAssign->reviewer->email }}</p>
+                                @else
+                                    <p class="text-gray-400 italic">Belum ada reviewer administratif di Tahap {{ $tk }}.</p>
+                                @endif
+                                @if ($tAdminReview)
+                                    <div class="pt-2 border-t border-gray-200 flex items-center justify-between text-[11px]">
+                                        <span>Item Wajib: <strong>{{ $tAdminReview->wajib_terpenuhi }} / {{ $tAdminReview->wajib_total }}</strong></span>
+                                        @if ($tAdminReview->allWajibFulfilled())
+                                            <span class="text-emerald-700 font-bold"><i class="fas fa-check-circle mr-1"></i> Semua Wajib Ada</span>
+                                        @else
+                                            <span class="text-rose-700 font-bold"><i class="fas fa-times-circle mr-1"></i> Ada Wajib Belum Ada</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="border-2 border-gray-950 p-4 bg-gray-50 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-gray-500">Penilaian Substantif · Tahap {{ $tk }}</span>
+                                    @if ($tSubReview)
+                                        <span class="px-2 py-0.5 text-[10px] font-black bg-gray-950 text-white">
+                                            NP: {{ number_format($tSubReview->total_nilai, 2) }} / 100
+                                        </span>
+                                    @elseif ($tSubAssign?->hasConflict())
+                                        <span class="px-2 py-0.5 text-[10px] font-black bg-rose-100 text-rose-800 border border-rose-400">Konflik Kepentingan</span>
+                                    @elseif ($tSubAssign)
+                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Menunggu Penilaian</span>
+                                    @else
+                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-gray-200 text-gray-600">Belum Ditugaskan</span>
+                                    @endif
+                                </div>
+                                @if ($tSubAssign?->reviewer)
+                                    <p class="font-bold text-gray-950 text-sm">
+                                        <i class="fas fa-user-shield text-gray-600 mr-1"></i> {{ $tSubAssign->reviewer->name }}
+                                    </p>
+                                    <p class="text-[11px] text-gray-500">{{ $tSubAssign->reviewer->email }}</p>
+                                @else
+                                    <p class="text-gray-400 italic">Belum ada reviewer substantif di Tahap {{ $tk }}.</p>
+                                @endif
+                                @if ($tSubAssign?->hasConflict())
+                                    <div class="mt-2 p-2.5 bg-rose-50 border border-rose-300 text-rose-900 text-[11px]">
+                                        <strong>Alasan Penolakan:</strong> {{ $tSubAssign->konflik_alasan }}
+                                    </div>
+                                @elseif ($tSubReview)
+                                    <div class="pt-2 border-t border-gray-200 flex items-center justify-between text-[11px]">
+                                        <span>Rata-rata Skala 4: <strong>{{ number_format($tSubReview->rata_rata_skala_4, 2) }} / 4.00</strong></span>
+                                        <span class="text-emerald-700 font-bold"><i class="fas fa-check-circle mr-1"></i> Selesai Dinilai</span>
+                                    </div>
+                                @endif
+                            </div>
                         </div>
+
+                        {{-- Detail Hasil Review Administratif Tahap ini --}}
+                        @if ($tAdminReview)
+                            <div x-data="{ openAdminDetail: false }" class="border-2 border-gray-300 bg-white">
+                                <button type="button" @click="openAdminDetail = !openAdminDetail"
+                                    class="w-full px-4 py-3 bg-gray-100 hover:bg-gray-200 flex items-center justify-between text-xs font-black uppercase tracking-wider text-gray-900 transition">
+                                    <span><i class="fas fa-list-check mr-1.5"></i> Detail Review Administratif Tahap {{ $tk }} ({{ $tAdminReview->terpenuhi_count }}/{{ $tAdminReview->total_items }} — {{ number_format($tAdminReview->persentase, 1) }}%)</span>
+                                    <i class="fas" :class="openAdminDetail ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                                </button>
+                                <div x-show="openAdminDetail" x-cloak class="p-4 space-y-3">
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left border-collapse text-xs">
+                                            <thead>
+                                                <tr class="border-b-2 border-gray-950 bg-gray-50 uppercase text-[10px] text-gray-600">
+                                                    <th class="p-2.5 w-10 text-center">No</th>
+                                                    <th class="p-2.5">Komponen</th>
+                                                    <th class="p-2.5 w-20 text-center">Sifat</th>
+                                                    <th class="p-2.5 w-24 text-center">Kelengkapan</th>
+                                                    <th class="p-2.5">Catatan</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-gray-200">
+                                                @foreach ($st->tahap->adminChecklistItems as $cItem)
+                                                    @php
+                                                        $ans = $tAdminReview->items->firstWhere('hackaton_admin_checklist_item_id', $cItem->id);
+                                                    @endphp
+                                                    <tr>
+                                                        <td class="p-2.5 text-center font-bold">{{ $cItem->urutan }}</td>
+                                                        <td class="p-2.5">
+                                                            <div class="font-bold text-gray-900">{{ $cItem->komponen }}</div>
+                                                            <div class="text-[11px] text-gray-500">{{ $cItem->ketentuan }}</div>
+                                                        </td>
+                                                        <td class="p-2.5 text-center">
+                                                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase {{ $cItem->sifat === 'wajib' ? 'bg-rose-100 text-rose-800' : 'bg-gray-100 text-gray-700' }}">
+                                                                {{ $cItem->sifat }}
+                                                            </span>
+                                                        </td>
+                                                        <td class="p-2.5 text-center">
+                                                            @if ($ans?->is_ada)
+                                                                <span class="px-2 py-0.5 text-[10px] font-black bg-emerald-100 text-emerald-800">ADA</span>
+                                                            @else
+                                                                <span class="px-2 py-0.5 text-[10px] font-black bg-rose-100 text-rose-800">TIDAK</span>
+                                                            @endif
+                                                        </td>
+                                                        <td class="p-2.5 text-gray-700">{{ $ans?->catatan ?: '—' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    @if ($tAdminReview->catatan_umum)
+                                        <div class="p-3 bg-gray-50 border border-gray-200 text-xs">
+                                            <span class="font-bold text-gray-900">Catatan Umum Reviewer:</span> {{ $tAdminReview->catatan_umum }}
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+
+                        {{-- Detail Hasil Penilaian Substantif Tahap ini --}}
+                        @if ($tSubReview && $tSubSummary)
+                            <div x-data="{ openSubDetail: false }" class="border-2 border-gray-300 bg-white">
+                                <button type="button" @click="openSubDetail = !openSubDetail"
+                                    class="w-full px-4 py-3 bg-gray-100 hover:bg-gray-200 flex items-center justify-between text-xs font-black uppercase tracking-wider text-gray-900 transition">
+                                    <span><i class="fas fa-star text-amber-500 mr-1.5"></i> Detail Penilaian Substantif Tahap {{ $tk }} (NP: {{ number_format($tSubSummary['total_nilai'], 2) }} / 100 · Skala 4: {{ number_format($tSubSummary['rata_rata_skala_4'], 2) }})</span>
+                                    <i class="fas" :class="openSubDetail ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                                </button>
+                                <div x-show="openSubDetail" x-cloak class="p-4 space-y-4">
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-left border-collapse text-xs">
+                                            <thead>
+                                                <tr class="border-b-2 border-gray-950 bg-gray-50 uppercase text-[10px] text-gray-600">
+                                                    <th class="p-2.5">Kriteria</th>
+                                                    <th class="p-2.5 text-center">Bobot</th>
+                                                    <th class="p-2.5 text-center">Skor / Maks</th>
+                                                    <th class="p-2.5 text-center">Rata-rata (1–4)</th>
+                                                    <th class="p-2.5 text-center">Kontribusi (%)</th>
+                                                    <th class="p-2.5">Catatan Kriteria</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-gray-200">
+                                                @foreach ($st->tahap->substantifKriterias as $k)
+                                                    @php
+                                                        $ks = $tSubSummary['per_kriteria'][$k->id] ?? null;
+                                                        $kNote = $tSubReview->notes->firstWhere('hackaton_substantif_kriteria_id', $k->id)?->catatan;
+                                                    @endphp
+                                                    <tr>
+                                                        <td class="p-2.5 font-bold text-gray-900">{{ $k->kode }} — {{ $k->nama }}</td>
+                                                        <td class="p-2.5 text-center font-bold">{{ number_format($k->bobot, 1) }}%</td>
+                                                        <td class="p-2.5 text-center">{{ $ks['sum'] ?? 0 }} / {{ $ks['max'] ?? 0 }}</td>
+                                                        <td class="p-2.5 text-center font-semibold">{{ number_format($ks['avg_4'] ?? 0, 2) }}</td>
+                                                        <td class="p-2.5 text-center font-black text-gray-950">{{ number_format($ks['kontribusi_100'] ?? 0, 2) }}%</td>
+                                                        <td class="p-2.5 text-gray-700">{{ $kNote ?: '—' }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                            <tfoot>
+                                                <tr class="border-t-2 border-gray-950 bg-gray-100 font-black">
+                                                    <td class="p-2.5 uppercase">Total Nilai Proposal (NP)</td>
+                                                    <td class="p-2.5 text-center">{{ number_format($st->tahap->substantifKriterias->sum('bobot'), 0) }}%</td>
+                                                    <td class="p-2.5 text-center">—</td>
+                                                    <td class="p-2.5 text-center">{{ number_format($tSubSummary['rata_rata_skala_4'], 2) }}</td>
+                                                    <td class="p-2.5 text-center text-sm">{{ number_format($tSubSummary['total_nilai'], 2) }}</td>
+                                                    <td class="p-2.5"></td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                    @if ($tSubReview->catatan_akhir)
+                                        <div class="p-3 bg-gray-50 border border-gray-200 text-xs">
+                                            <span class="font-bold text-gray-900">Catatan Akhir Reviewer:</span> {{ $tSubReview->catatan_akhir }}
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Isian Form Tahap (Field Values) --}}

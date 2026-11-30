@@ -4,6 +4,7 @@ use App\Http\Controllers\Hackaton\Admin\DashboardController as HackatonDashboard
 use App\Http\Controllers\Hackaton\Admin\RegistrationController as HackatonAdminRegistrationController;
 use App\Http\Controllers\Hackaton\Admin\SessionController as HackatonAdminSessionController;
 use App\Http\Controllers\Hackaton\Admin\TahapController as HackatonAdminTahapController;
+use App\Http\Controllers\Hackaton\Admin\RubricController as HackatonAdminRubricController;
 use App\Http\Controllers\Hackaton\Admin\SubmissionAdminController as HackatonAdminSubmissionController;
 use App\Http\Controllers\Hackaton\Admin\AccountManagementController as HackatonAdminAccountController;
 use App\Http\Controllers\Hackaton\Admin\AnnouncementController as HackatonAdminAnnouncementController;
@@ -71,6 +72,26 @@ Route::prefix('admin-hackathon')
             ->name('sessions.activate');
         Route::patch('sessions/{session}/close', [HackatonAdminSessionController::class, 'close'])
             ->name('sessions.close');
+
+        // Per-Session Review Rubric & Checklist Configuration (Tahap 1 Administratif & Tahap 2 Substantif)
+        Route::prefix('sessions/{session}/rubric')->name('sessions.rubric.')->group(function () {
+            Route::get('/', [HackatonAdminRubricController::class, 'index'])->name('index');
+
+            // Tahap 1: Administratif Checklist Items
+            Route::post('admin-items', [HackatonAdminRubricController::class, 'storeAdminItem'])->name('admin_items.store');
+            Route::put('admin-items/{item}', [HackatonAdminRubricController::class, 'updateAdminItem'])->name('admin_items.update');
+            Route::delete('admin-items/{item}', [HackatonAdminRubricController::class, 'destroyAdminItem'])->name('admin_items.destroy');
+            Route::post('admin-items/load-default', [HackatonAdminRubricController::class, 'loadDefaultAdminItems'])->name('admin_items.load_default');
+
+            // Tahap 2: Substantif Kriteria & Butir
+            Route::post('kriterias', [HackatonAdminRubricController::class, 'storeKriteria'])->name('kriterias.store');
+            Route::put('kriterias/{kriteria}', [HackatonAdminRubricController::class, 'updateKriteria'])->name('kriterias.update');
+            Route::delete('kriterias/{kriteria}', [HackatonAdminRubricController::class, 'destroyKriteria'])->name('kriterias.destroy');
+            Route::post('kriterias/{kriteria}/items', [HackatonAdminRubricController::class, 'storeSubstantifItem'])->name('items.store');
+            Route::put('items/{item}', [HackatonAdminRubricController::class, 'updateSubstantifItem'])->name('items.update');
+            Route::delete('items/{item}', [HackatonAdminRubricController::class, 'destroySubstantifItem'])->name('items.destroy');
+            Route::post('substantif/load-default', [HackatonAdminRubricController::class, 'loadDefaultSubstantifRubric'])->name('substantif.load_default');
+        });
 
         // Tahap & Form Builder
         Route::post('sessions/{session}/tahap', [HackatonAdminTahapController::class, 'store'])
@@ -302,8 +323,12 @@ Route::prefix('hackathon')
                 ->name('assignments.index');
             Route::get('assignments/{submission}', [ReviewerController::class, 'show'])
                 ->name('assignments.show');
-            Route::post('assignments/{submission}/review/{tahapId}', [ReviewerController::class, 'storeReview'])
-                ->name('assignments.review');
+            Route::post('assignments/{submission}/tahap/{tahap}/administratif', [ReviewerController::class, 'storeAdministratif'])
+                ->name('assignments.administratif.store');
+            Route::post('assignments/{submission}/tahap/{tahap}/substantif/conflict', [ReviewerController::class, 'respondConflict'])
+                ->name('assignments.substantif.conflict');
+            Route::post('assignments/{submission}/tahap/{tahap}/substantif', [ReviewerController::class, 'storeSubstantif'])
+                ->name('assignments.substantif.store');
         });
     });
 

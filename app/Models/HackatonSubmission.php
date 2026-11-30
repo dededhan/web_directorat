@@ -95,7 +95,45 @@ class HackatonSubmission extends Model
     public function reviewers()
     {
         return $this->belongsToMany(User::class, 'hackaton_submission_reviewer', 'hackaton_submission_id', 'user_id')
+            ->withPivot(['hackaton_tahap_id', 'review_type', 'bebas_konflik', 'konflik_alasan', 'konflik_responded_at'])
             ->withTimestamps();
+    }
+
+    public function reviewerAssignments()
+    {
+        return $this->hasMany(HackatonSubmissionReviewer::class, 'hackaton_submission_id');
+    }
+
+    public function adminReviews()
+    {
+        return $this->hasMany(HackatonAdminReview::class, 'hackaton_submission_id');
+    }
+
+    public function substantifReviews()
+    {
+        return $this->hasMany(HackatonSubstantifReview::class, 'hackaton_submission_id');
+    }
+
+    public function administratifAssignment()
+    {
+        return $this->hasOne(HackatonSubmissionReviewer::class, 'hackaton_submission_id')
+            ->where('review_type', HackatonSubmissionReviewer::TYPE_ADMINISTRATIF);
+    }
+
+    public function substantifAssignment()
+    {
+        return $this->hasOne(HackatonSubmissionReviewer::class, 'hackaton_submission_id')
+            ->where('review_type', HackatonSubmissionReviewer::TYPE_SUBSTANTIF);
+    }
+
+    public function adminReview()
+    {
+        return $this->hasOne(HackatonAdminReview::class, 'hackaton_submission_id');
+    }
+
+    public function substantifReview()
+    {
+        return $this->hasOne(HackatonSubstantifReview::class, 'hackaton_submission_id');
     }
 
     public function reviews()

@@ -39,6 +39,10 @@
                     <i class="fas fa-trophy"></i> Ranking Nilai
                 </a>
 
+                <a href="{{ route('admin_hackaton.sessions.rubric.index', $session) }}" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold uppercase tracking-wider px-4 py-3 transition flex items-center gap-2 border border-black">
+                    <i class="fas fa-clipboard-list"></i> Konfigurasi Rubrik Review
+                </a>
+
                 <a href="{{ route('admin_hackaton.sessions.edit', $session) }}" class="bg-gray-950 hover:bg-gray-800 text-white text-xs font-bold uppercase tracking-wider px-4 py-3 transition flex items-center gap-2">
                     <i class="fas fa-edit"></i> Edit Sesi
                 </a>
@@ -257,10 +261,16 @@
                                     </form>
                                 @endif
                             </div>
-                            <a href="{{ route('admin_hackaton.tahap.edit', $tahap) }}"
-                                class="inline-flex items-center gap-1.5 bg-gray-950 text-white text-xs font-bold uppercase tracking-wider px-3 py-2 hover:bg-gray-800 transition">
-                                <i class="fas fa-sliders-h text-[10px]"></i> Edit Form & Tahap
-                            </a>
+                            <div class="flex items-center gap-1.5">
+                                <a href="{{ route('admin_hackaton.sessions.rubric.index', [$session, 'tahap_id' => $tahap->id]) }}"
+                                    class="inline-flex items-center gap-1.5 border border-gray-950 bg-indigo-50 text-indigo-900 hover:bg-indigo-100 text-xs font-bold uppercase tracking-wider px-3 py-2 transition">
+                                    <i class="fas fa-clipboard-check text-[10px]"></i> Rubrik
+                                </a>
+                                <a href="{{ route('admin_hackaton.tahap.edit', $tahap) }}"
+                                    class="inline-flex items-center gap-1.5 bg-gray-950 text-white text-xs font-bold uppercase tracking-wider px-3 py-2 hover:bg-gray-800 transition">
+                                    <i class="fas fa-sliders-h text-[10px]"></i> Edit Form
+                                </a>
+                            </div>
                         </div>
                     </div>
                 @empty

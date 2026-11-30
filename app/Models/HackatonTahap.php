@@ -44,6 +44,20 @@ class HackatonTahap extends Model
             ->orderBy('urutan');
     }
 
+    public function adminChecklistItems()
+    {
+        return $this->hasMany(HackatonAdminChecklistItem::class, 'hackaton_tahap_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
+    public function substantifKriterias()
+    {
+        return $this->hasMany(HackatonSubstantifKriteria::class, 'hackaton_tahap_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
+    }
+
     public function isOpen(): bool
     {
         $now = now();
