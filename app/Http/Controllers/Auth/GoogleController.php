@@ -41,6 +41,10 @@ class GoogleController extends Controller
                                 ->first();
             
             if ($existingUser) {
+                if ($existingUser->status === 'unactive') {
+                    return redirect()->route('home')->with('error', 'Akun Anda sedang dinonaktifkan. Silakan hubungi administrator.');
+                }
+
                 // Update Google ID and avatar if not already set
                 if (!$existingUser->google_id) {
                     $existingUser->update([

@@ -38,9 +38,20 @@ class LoginController extends Controller
         $authCredentials = $request->only('email', 'password');
 
         if (Auth::attempt($authCredentials)) {
-            $request->session()->regenerate();
-
             $user = Auth::user();
+
+            if ($user->status === 'unactive') {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withInput($request->only('email'))
+                    ->with('login_error', 'account_inactive')
+                    ->with('error_title', 'Akun Tidak Aktif')
+                    ->with('error_message', 'Akun Anda sedang dinonaktifkan. Silakan hubungi administrator.');
+            }
+
+            $request->session()->regenerate();
 
             // much clean, me like :D
             $next = match ($user->role) {

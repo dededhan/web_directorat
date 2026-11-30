@@ -16,9 +16,18 @@ class EnsureUserLoggedIn
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if(!Auth::check()){
+        if (!Auth::check()) {
             return redirect('/');
         }
+
+        if (Auth::user()->status === 'unactive') {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/')->with('error_message', 'Akun Anda sedang dinonaktifkan. Silakan hubungi administrator.');
+        }
+
         return $next($request);
     }
 }

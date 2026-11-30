@@ -1084,7 +1084,9 @@ document.addEventListener('DOMContentLoaded', function () {
             slide.className = `header-slide ${index === 0 ? "active" : ""}`;
             
             const imgSrc = typeof item === "string" ? item : item.src;
-            const imgLink = (typeof item === "object" && item.link) ? item.link : null;
+            const rawLink = (typeof item === "object" && item.link) ? item.link.trim() : null;
+            const isSafeLink = rawLink && (/^https?:\/\//i.test(rawLink) || (/^\/[^\/\\]/.test(rawLink)) || rawLink === "/" || rawLink.startsWith("#"));
+            const imgLink = isSafeLink ? rawLink : null;
 
             const img = document.createElement("img");
             img.src = imgSrc;

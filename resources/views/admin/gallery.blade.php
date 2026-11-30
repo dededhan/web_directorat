@@ -52,11 +52,11 @@
                     <div class="col-md-12 mb-3">
                         <label for="image" class="form-label">Image</label>
                         <input type="file" class="form-control @error('image') is-invalid @enderror" name="image"
-                            id="image" accept="image/*">
+                            id="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
                         @error('image')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
-                        <div class="form-text text-muted">Upload gallery image (format: JPG, PNG, or JPEG, max 100MB)</div>
+                        <div class="form-text text-muted">Upload gallery image (format: JPG, PNG, JPEG, or WEBP, max 10MB)</div>
                     </div>
                 </div>
 

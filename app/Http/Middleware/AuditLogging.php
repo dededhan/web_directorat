@@ -39,12 +39,19 @@ class AuditLogging
             'berita.update', 
             'berita.destroy',
             'news.upload',
+            'admin.gallery.store',
+            'admin.gallery.update',
+            'admin.gallery.destroy',
+            'subdirektorat-inovasi.admin_hilirisasi.gallery.store',
+            'subdirektorat-inovasi.admin_hilirisasi.gallery.update',
+            'subdirektorat-inovasi.admin_hilirisasi.gallery.destroy',
             'login',
             'logout'
         ];
         
         return in_array($request->route()?->getName(), $sensitiveRoutes) ||
                $request->is('admin/*') ||
+               $request->is('subdirektorat-inovasi/admin_hilirisasi/*') ||
                $request->is('fakultas/*') ||
                $request->is('prodi/*');
     }
@@ -90,12 +97,14 @@ class AuditLogging
     
     private function sanitizeRequestData(array $data): array
     {
-        // Remove sensitive data from logs
-        $sensitiveKeys = ['password', 'password_confirmation', '_token', 'file'];
+        // Remove sensitive data and UploadedFile objects from logs
+        $sensitiveKeys = ['password', 'password_confirmation', '_token', 'file', 'image'];
         
-        foreach ($sensitiveKeys as $key) {
-            if (isset($data[$key])) {
+        foreach ($data as $key => $value) {
+            if (in_array($key, $sensitiveKeys, true)) {
                 $data[$key] = '[REDACTED]';
+            } elseif ($value instanceof \Illuminate\Http\UploadedFile) {
+                $data[$key] = '[UPLOADED_FILE: ' . $value->getClientOriginalName() . ']';
             }
         }
         
