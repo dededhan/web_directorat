@@ -97,7 +97,12 @@
                                 </td>
                                 <td class="p-4 text-center text-xs">
                                     @if ($admin)
-                                        <div class="font-black text-gray-950">{{ $admin['terpenuhi'] }} / {{ $admin['total'] }} ({{ number_format($admin['persentase'], 1) }}%)</div>
+                                        <div class="font-black text-gray-950">
+                                            {{ $admin['terpenuhi'] }} / {{ $admin['total'] }} ({{ number_format($admin['persentase'], 1) }}%)
+                                        </div>
+                                        @if (($admin['reviewer_count'] ?? 1) > 1)
+                                            <div class="text-[10px] text-gray-500">Rata-rata {{ $admin['reviewer_count'] }} reviewer</div>
+                                        @endif
                                         @if ($admin['all_wajib'])
                                             <span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Wajib Lengkap</span>
                                         @else
@@ -128,8 +133,11 @@
                                         </span>
                                         <div class="text-[10px] text-gray-500 font-semibold mt-1">
                                             Skala 4: {{ number_format($substantif['rata_rata_skala_4'] ?? 0, 2) }}
+                                            @if (($substantif['reviewer_count'] ?? 1) > 1)
+                                                &bull; {{ $substantif['reviewer_count'] }} rev
+                                            @endif
                                         </div>
-                                    @elseif ($sm['sub_assign']?->hasConflict())
+                                    @elseif (($sm['sub_assigns'] ?? collect())->contains(fn($a) => $a->hasConflict()))
                                         <span class="inline-block px-2 py-1 text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">Konflik Kepentingan</span>
                                     @else
                                         <span class="text-xs text-gray-400 italic">Belum dinilai</span>
@@ -138,11 +146,11 @@
                                 <td class="p-4 text-center text-[11px] text-gray-700 space-y-1">
                                     <div>
                                         <span class="font-bold text-gray-500">Adm:</span>
-                                        {{ $sm['admin_assign']?->reviewer?->name ?? '—' }}
+                                        {{ ($sm['admin_assigns'] ?? collect())->pluck('reviewer.name')->filter()->join(', ') ?: '—' }}
                                     </div>
                                     <div>
                                         <span class="font-bold text-gray-500">Sub:</span>
-                                        {{ $sm['sub_assign']?->reviewer?->name ?? '—' }}
+                                        {{ ($sm['sub_assigns'] ?? collect())->pluck('reviewer.name')->filter()->join(', ') ?: '—' }}
                                     </div>
                                 </td>
                                 <td class="p-4 text-right whitespace-nowrap">

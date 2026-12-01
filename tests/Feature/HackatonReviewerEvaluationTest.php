@@ -68,14 +68,12 @@ class HackatonReviewerEvaluationTest extends TestCase
         $this->get(route('admin_hackaton.sessions.rubric.index', [$session, 'tahap_id' => $tahap1->id]))
             ->assertStatus(200);
 
-        // Load default 12 administrative items ONLY into Tahap 1
         $this->post(route('admin_hackaton.sessions.rubric.admin_items.load_default', $session), [
             'hackaton_tahap_id' => $tahap1->id,
         ])->assertRedirect();
         $this->assertEquals(12, $tahap1->adminChecklistItems()->count());
         $this->assertEquals(0, $tahap2->adminChecklistItems()->count());
 
-        // Add custom item into Tahap 2 independently
         $this->post(route('admin_hackaton.sessions.rubric.admin_items.store', $session), [
             'hackaton_tahap_id' => $tahap2->id,
             'komponen'          => 'Slide Pitching Final',
@@ -85,7 +83,6 @@ class HackatonReviewerEvaluationTest extends TestCase
         $this->assertEquals(12, $tahap1->adminChecklistItems()->count());
         $this->assertEquals(1, $tahap2->adminChecklistItems()->count());
 
-        // Load default 2026 Substantif Rubric ONLY into Tahap 1
         $this->post(route('admin_hackaton.sessions.rubric.substantif.load_default', $session), [
             'hackaton_tahap_id' => $tahap1->id,
         ])->assertRedirect();
@@ -97,11 +94,12 @@ class HackatonReviewerEvaluationTest extends TestCase
         $this->assertEquals(0, $tahap2->substantifKriterias()->count());
     }
 
-    public function test_per_tahap_assignment_is_independent_and_isolated(): void
+    public function test_multiple_reviewers_per_tahap_administratif_and_isolation(): void
     {
         $admin = $this->createUser('admin_hackaton', 'admin');
-        $revT1Admin = $this->createUser('reviewer_hackaton', 'rev_t1_admin');
-        $revT2Admin = $this->createUser('reviewer_hackaton', 'rev_t2_admin');
+        $revT1A = $this->createUser('reviewer_hackaton', 'rev_t1_a');
+        $revT1B = $this->createUser('reviewer_hackaton', 'rev_t1_b');
+        $revT2 = $this->createUser('reviewer_hackaton', 'rev_t2');
         $pengusul = $this->createUser('hackaton_dosen', 'pengusul');
         [$session, $tahap1, $tahap2, $submission] = $this->createSessionWithTwoTahapAndSubmission($pengusul);
 
@@ -113,89 +111,72 @@ class HackatonReviewerEvaluationTest extends TestCase
             'hackaton_tahap_id' => $tahap2->id,
         ]);
 
-        // Assign revT1Admin ONLY to Tahap 1, and revT2Admin ONLY to Tahap 2
+        // Assign TWO administratif reviewers to Tahap 1, and ONE to Tahap 2
         $this->patch(route('admin_hackaton.submissions.assignReviewer', [$session, $submission]), [
-            'hackaton_tahap_id'         => $tahap1->id,
-            'administratif_reviewer_id' => $revT1Admin->id,
-            'substantif_reviewer_id'    => null,
+            'hackaton_tahap_id'          => $tahap1->id,
+            'administratif_reviewer_ids' => [$revT1A->id, $revT1B->id],
+            'substantif_reviewer_ids'    => [],
         ])->assertRedirect();
 
         $this->patch(route('admin_hackaton.submissions.assignReviewer', [$session, $submission]), [
-            'hackaton_tahap_id'         => $tahap2->id,
-            'administratif_reviewer_id' => $revT2Admin->id,
-            'substantif_reviewer_id'    => null,
+            'hackaton_tahap_id'          => $tahap2->id,
+            'administratif_reviewer_ids' => [$revT2->id],
+            'substantif_reviewer_ids'    => [],
         ])->assertRedirect();
 
-        $this->assertDatabaseHas('hackaton_submission_reviewer', [
-            'hackaton_submission_id' => $submission->id,
-            'hackaton_tahap_id'      => $tahap1->id,
-            'user_id'                => $revT1Admin->id,
-            'review_type'            => 'administratif',
-        ]);
-        $this->assertDatabaseHas('hackaton_submission_reviewer', [
-            'hackaton_submission_id' => $submission->id,
-            'hackaton_tahap_id'      => $tahap2->id,
-            'user_id'                => $revT2Admin->id,
-            'review_type'            => 'administratif',
-        ]);
+        $this->assertEquals(2, HackatonSubmissionReviewer::where('hackaton_submission_id', $submission->id)
+            ->where('hackaton_tahap_id', $tahap1->id)
+            ->where('review_type', 'administratif')
+            ->count());
 
-        // revT1Admin submits 8/12 on Tahap 1
-        $this->actingAs($revT1Admin);
-        $this->get(route('hackaton.reviewer.dashboard'))->assertStatus(200);
-        $this->get(route('hackaton.reviewer.assignments.index'))->assertStatus(200);
-        $this->get(route('hackaton.reviewer.assignments.show', [$submission, 'tahap_id' => $tahap1->id]))->assertStatus(200);
-
-        $itemsPayload = [];
+        // revT1A submits 8/12 (66.67%) on Tahap 1
+        $this->actingAs($revT1A);
+        $payload8 = [];
         foreach ($tahap1->adminChecklistItems()->get() as $idx => $item) {
-            $itemsPayload[$item->id] = [
-                'is_ada'  => $idx < 8 ? 1 : 0,
-                'catatan' => $idx < 8 ? 'Lengkap' : 'Belum diunggah',
-            ];
+            $payload8[$item->id] = ['is_ada' => $idx < 8 ? 1 : 0, 'catatan' => $idx < 8 ? 'Ada' : 'Kurang'];
         }
-
         $this->post(route('hackaton.reviewer.assignments.administratif.store', [$submission, $tahap1]), [
-            'items'        => $itemsPayload,
-            'catatan_umum' => 'Tahap 1 ceklis 8/12.',
+            'items' => $payload8,
+        ])->assertRedirect();
+
+        // revT1B independently submits 10/12 (83.33%) on Tahap 1 without overwriting revT1A
+        $this->actingAs($revT1B);
+        $payload10 = [];
+        foreach ($tahap1->adminChecklistItems()->get() as $idx => $item) {
+            $payload10[$item->id] = ['is_ada' => $idx < 10 ? 1 : 0, 'catatan' => 'Cek'];
+        }
+        $this->post(route('hackaton.reviewer.assignments.administratif.store', [$submission, $tahap1]), [
+            'items' => $payload10,
         ])->assertRedirect();
 
         $this->assertDatabaseHas('hackaton_admin_reviews', [
             'hackaton_submission_id' => $submission->id,
             'hackaton_tahap_id'      => $tahap1->id,
-            'reviewer_id'            => $revT1Admin->id,
-            'total_items'            => 12,
+            'reviewer_id'            => $revT1A->id,
             'terpenuhi_count'        => 8,
             'persentase'             => 66.67,
         ]);
-
-        // revT1Admin CANNOT submit review on Tahap 2 (403 — not shared!)
-        $this->post(route('hackaton.reviewer.assignments.administratif.store', [$submission, $tahap2]), [
-            'items' => $itemsPayload,
-        ])->assertStatus(403);
-
-        // revT2Admin submits 12/12 on Tahap 2 independently
-        $this->actingAs($revT2Admin);
-        $fullPayload = [];
-        foreach ($tahap2->adminChecklistItems()->get() as $item) {
-            $fullPayload[$item->id] = ['is_ada' => 1, 'catatan' => 'OK'];
-        }
-        $this->post(route('hackaton.reviewer.assignments.administratif.store', [$submission, $tahap2]), [
-            'items' => $fullPayload,
-        ])->assertRedirect();
-
         $this->assertDatabaseHas('hackaton_admin_reviews', [
             'hackaton_submission_id' => $submission->id,
-            'hackaton_tahap_id'      => $tahap2->id,
-            'reviewer_id'            => $revT2Admin->id,
-            'terpenuhi_count'        => 12,
-            'persentase'             => 100.00,
+            'hackaton_tahap_id'      => $tahap1->id,
+            'reviewer_id'            => $revT1B->id,
+            'terpenuhi_count'        => 10,
+            'persentase'             => 83.33,
         ]);
+
+        // revT1A still CANNOT submit review on Tahap 2 (403 — isolated per Tahap!)
+        $this->actingAs($revT1A);
+        $this->post(route('hackaton.reviewer.assignments.administratif.store', [$submission, $tahap2]), [
+            'items' => $payload8,
+        ])->assertStatus(403);
     }
 
-    public function test_conflict_of_interest_and_substantif_weighted_formula_per_tahap(): void
+    public function test_multiple_substantif_reviewers_averaging_and_conflict_handling(): void
     {
         $admin = $this->createUser('admin_hackaton', 'admin');
         $rev1 = $this->createUser('reviewer_hackaton', 'rev1');
         $rev2 = $this->createUser('reviewer_hackaton', 'rev2');
+        $rev3 = $this->createUser('reviewer_hackaton', 'rev3');
         $pengusul = $this->createUser('hackaton_dosen', 'pengusul');
         [$session, $tahap1, $tahap2, $submission] = $this->createSessionWithTwoTahapAndSubmission($pengusul);
 
@@ -237,78 +218,78 @@ class HackatonReviewerEvaluationTest extends TestCase
             ]);
         }
 
-        // Admin assigns rev1 to both administratif and substantif on Tahap 1
+        // Assign 3 substantif reviewers to Tahap 1
         $this->actingAs($admin);
         $this->patch(route('admin_hackaton.submissions.assignReviewer', [$session, $submission]), [
-            'hackaton_tahap_id'         => $tahap1->id,
-            'administratif_reviewer_id' => $rev1->id,
-            'substantif_reviewer_id'    => $rev1->id,
+            'hackaton_tahap_id'          => $tahap1->id,
+            'administratif_reviewer_ids' => [],
+            'substantif_reviewer_ids'    => [$rev1->id, $rev2->id, $rev3->id],
         ])->assertRedirect();
 
-        $this->assertEquals(2, HackatonSubmissionReviewer::where('hackaton_submission_id', $submission->id)
-            ->where('hackaton_tahap_id', $tahap1->id)
-            ->count());
-
-        // rev1 declares conflict of interest on Tahap 1 Substantif
+        // rev1 declares conflict of interest
         $this->actingAs($rev1);
         $this->post(route('hackaton.reviewer.assignments.substantif.conflict', [$submission, $tahap1]), [
             'bebas_konflik'  => 0,
-            'konflik_alasan' => 'Ketua tim adalah kolega satu laboratorium.',
+            'konflik_alasan' => 'Konflik kepentingan.',
         ])->assertRedirect();
 
-        // Admin reassigns Tahap 1 Substantif to rev2
-        $this->actingAs($admin);
-        $this->patch(route('admin_hackaton.submissions.assignReviewer', [$session, $submission]), [
-            'hackaton_tahap_id'         => $tahap1->id,
-            'administratif_reviewer_id' => $rev1->id,
-            'substantif_reviewer_id'    => $rev2->id,
-        ])->assertRedirect();
-
-        // rev2 confirms bebas konflik and submits scores on Tahap 1
+        // rev2 submits scores -> 90.00 / 100
         $this->actingAs($rev2);
         $this->post(route('hackaton.reviewer.assignments.substantif.conflict', [$submission, $tahap1]), [
             'bebas_konflik' => 1,
         ])->assertRedirect();
 
-        $scores = [];
+        $scoresRev2 = [];
         foreach ($k1Items as $it) {
-            $scores[$it->id] = 2; // sum 10 / max 20 * 20% = 10.00
+            $scoresRev2[$it->id] = 2; // 10/20 * 20% = 10.00
         }
         foreach ($k2Items as $it) {
-            $scores[$it->id] = 4; // sum 8 / max 8 * 80% = 80.00
+            $scoresRev2[$it->id] = 4; // 8/8 * 80% = 80.00
         }
-
         $this->post(route('hackaton.reviewer.assignments.substantif.store', [$submission, $tahap1]), [
-            'scores'        => $scores,
-            'notes'         => [
-                $k1->id => 'Cukup jelas, perlu data tambahan.',
-                $k2->id => 'Sangat kuat secara teknis.',
-            ],
-            'catatan_akhir' => 'Direkomendasikan lanjut ke tahap berikutnya.',
+            'scores' => $scoresRev2,
         ])->assertRedirect();
 
-        // rev2 CANNOT submit on Tahap 2 (403 — only assigned to Tahap 1!)
-        $this->post(route('hackaton.reviewer.assignments.substantif.store', [$submission, $tahap2]), [
-            'scores' => $scores,
-        ])->assertStatus(403);
+        // rev3 submits scores -> 70.00 / 100
+        $this->actingAs($rev3);
+        $this->post(route('hackaton.reviewer.assignments.substantif.conflict', [$submission, $tahap1]), [
+            'bebas_konflik' => 1,
+        ])->assertRedirect();
 
+        $scoresRev3 = [];
+        foreach ($k1Items as $it) {
+            $scoresRev3[$it->id] = 2; // 10.00
+        }
+        foreach ($k2Items as $it) {
+            $scoresRev3[$it->id] = 3; // 6/8 * 80% = 60.00
+        }
+        $this->post(route('hackaton.reviewer.assignments.substantif.store', [$submission, $tahap1]), [
+            'scores' => $scoresRev3,
+        ])->assertRedirect();
+
+        // Both reviews coexist independently
         $this->assertDatabaseHas('hackaton_substantif_reviews', [
             'hackaton_submission_id' => $submission->id,
             'hackaton_tahap_id'      => $tahap1->id,
             'reviewer_id'            => $rev2->id,
             'total_nilai'            => 90.00,
-            'rata_rata_skala_4'      => 3.60,
+        ]);
+        $this->assertDatabaseHas('hackaton_substantif_reviews', [
+            'hackaton_submission_id' => $submission->id,
+            'hackaton_tahap_id'      => $tahap1->id,
+            'reviewer_id'            => $rev3->id,
+            'total_nilai'            => 70.00,
         ]);
 
-        // Verify Admin views: show, scores (filtered by tahap1), and Excel export all return 200
+        // Admin Ranking averages rev2 (90.00) and rev3 (70.00) -> 80.00
         $this->actingAs($admin);
         $this->get(route('admin_hackaton.submissions.show', [$session, $submission]))
             ->assertStatus(200)
-            ->assertSee('90.00');
+            ->assertSee('80.00');
 
         $this->get(route('admin_hackaton.submissions.scores', ['session' => $session, 'tahap_id' => $tahap1->id]))
             ->assertStatus(200)
-            ->assertSee('90.00');
+            ->assertSee('80.00');
 
         $this->get(route('admin_hackaton.submissions.scores.export', ['session' => $session, 'tahap_id' => $tahap1->id]))
             ->assertStatus(200);

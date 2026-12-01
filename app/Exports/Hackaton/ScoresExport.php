@@ -81,8 +81,8 @@ class ScoresExport implements FromCollection, WithHeadings, WithMapping, ShouldA
 
         $row[] = $substantif ? number_format($substantif['total_nilai'], 2) : '-';
         $row[] = $substantif ? number_format($substantif['rata_rata_skala_4'], 2) : '-';
-        $row[] = ($sm['admin_assign']?->reviewer?->name) ?? '-';
-        $row[] = ($sm['sub_assign']?->reviewer?->name) ?? '-';
+        $row[] = ($sm['admin_assigns'] ?? collect())->pluck('reviewer.name')->filter()->join(', ') ?: '-';
+        $row[] = ($sm['sub_assigns'] ?? collect())->pluck('reviewer.name')->filter()->join(', ') ?: '-';
 
         return $row;
     }

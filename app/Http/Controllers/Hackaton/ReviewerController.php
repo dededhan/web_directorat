@@ -39,13 +39,13 @@ class ReviewerController extends Controller
             ->get();
 
         $assigned = $assignments->count();
-        $reviewed = $assignments->filter(function ($assign) {
+        $reviewed = $assignments->filter(function ($assign) use ($userId) {
             if ($assign->review_type === HackatonSubmissionReviewer::TYPE_ADMINISTRATIF) {
                 return $assign->submission?->adminReviews
-                    ?->firstWhere('hackaton_tahap_id', $assign->hackaton_tahap_id) !== null;
+                    ?->first(fn($r) => $r->hackaton_tahap_id === $assign->hackaton_tahap_id && $r->reviewer_id === $userId) !== null;
             }
             return $assign->submission?->substantifReviews
-                ?->firstWhere('hackaton_tahap_id', $assign->hackaton_tahap_id) !== null;
+                ?->first(fn($r) => $r->hackaton_tahap_id === $assign->hackaton_tahap_id && $r->reviewer_id === $userId) !== null;
         })->count();
 
         $pending = max(0, $assigned - $reviewed);
@@ -78,8 +78,8 @@ class ReviewerController extends Controller
                 'identitas',
                 'submissionTahap.tahap',
                 'reviewerAssignments' => fn($q) => $q->where('user_id', $userId)->with('tahap'),
-                'adminReviews',
-                'substantifReviews',
+                'adminReviews'        => fn($q) => $q->where('reviewer_id', $userId),
+                'substantifReviews'   => fn($q) => $q->where('reviewer_id', $userId),
             ])
             ->latest()
             ->paginate(15);
@@ -166,12 +166,16 @@ class ReviewerController extends Controller
         $checklistItems = $activeTahap->adminChecklistItems;
         $kriterias = $activeTahap->substantifKriterias;
 
-        $adminReview = $submission->adminReviews->firstWhere('hackaton_tahap_id', $activeTahap->id);
+        $adminReview = $submission->adminReviews->first(
+            fn($r) => $r->hackaton_tahap_id === $activeTahap->id && $r->reviewer_id === $userId
+        );
         $adminReviewItemsMap = $adminReview
             ? $adminReview->items->keyBy('hackaton_admin_checklist_item_id')
             : collect();
 
-        $substantifReview = $submission->substantifReviews->firstWhere('hackaton_tahap_id', $activeTahap->id);
+        $substantifReview = $submission->substantifReviews->first(
+            fn($r) => $r->hackaton_tahap_id === $activeTahap->id && $r->reviewer_id === $userId
+        );
         $substantifScoresMap = $substantifReview
             ? $substantifReview->scores->pluck('nilai', 'hackaton_substantif_item_id')->all()
             : [];
@@ -269,9 +273,9 @@ class ReviewerController extends Controller
                 [
                     'hackaton_submission_id' => $submission->id,
                     'hackaton_tahap_id'      => $tahap->id,
+                    'reviewer_id'            => $userId,
                 ],
                 [
-                    'reviewer_id'     => $userId,
                     'total_items'     => $totalItems,
                     'terpenuhi_count' => $terpenuhiCount,
                     'persentase'      => $persentase,
@@ -430,9 +434,9 @@ class ReviewerController extends Controller
                 [
                     'hackaton_submission_id' => $submission->id,
                     'hackaton_tahap_id'      => $tahap->id,
+                    'reviewer_id'            => $userId,
                 ],
                 [
-                    'reviewer_id'       => $userId,
                     'total_nilai'       => $summary['total_nilai'],
                     'rata_rata_skala_4' => $summary['rata_rata_skala_4'],
                     'catatan_akhir'     => filled($validated['catatan_akhir'] ?? null) ? trim($validated['catatan_akhir']) : null,

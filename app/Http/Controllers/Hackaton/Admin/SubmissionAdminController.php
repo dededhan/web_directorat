@@ -578,24 +578,25 @@ class SubmissionAdminController extends Controller
 
         $hasReviewer = $submission->reviewerAssignments->isNotEmpty();
 
-        // Group assignments & reviews per HackatonTahap (NOT shared across Tahap)
+        // Group assignments & reviews per HackatonTahap (multiple reviewers supported per type)
         $assignmentsByTahap = [];
         foreach ($submission->reviewerAssignments as $assign) {
-            $assignmentsByTahap[$assign->hackaton_tahap_id][$assign->review_type] = $assign;
+            $assignmentsByTahap[$assign->hackaton_tahap_id][$assign->review_type] ??= collect();
+            $assignmentsByTahap[$assign->hackaton_tahap_id][$assign->review_type]->push($assign);
         }
 
-        $adminReviewsByTahap = $submission->adminReviews->keyBy('hackaton_tahap_id');
-        $substantifReviewsByTahap = $submission->substantifReviews->keyBy('hackaton_tahap_id');
+        $adminReviewsByTahap = $submission->adminReviews->groupBy('hackaton_tahap_id');
+        $substantifReviewsByTahap = $submission->substantifReviews->groupBy('hackaton_tahap_id');
 
         $rubricService = app(HackatonRubricService::class);
         $tahapById = $session->tahap->keyBy('id');
-        $substantifSummariesByTahap = [];
+        $substantifSummariesByReviewId = [];
         foreach ($submission->substantifReviews as $sRev) {
             $tahapKriterias = $tahapById->get($sRev->hackaton_tahap_id)?->substantifKriterias ?? collect();
             $scoresByItem = $sRev->scores
                 ->pluck('nilai', 'hackaton_substantif_item_id')
                 ->all();
-            $substantifSummariesByTahap[$sRev->hackaton_tahap_id] = $rubricService
+            $substantifSummariesByReviewId[$sRev->id] = $rubricService
                 ->calculateSubstantifSummary($tahapKriterias, $scoresByItem);
         }
 
@@ -607,106 +608,139 @@ class SubmissionAdminController extends Controller
             'assignmentsByTahap',
             'adminReviewsByTahap',
             'substantifReviewsByTahap',
-            'substantifSummariesByTahap'
+            'substantifSummariesByReviewId'
         ));
     }
 
     /**
-     * Assign 1 Reviewer Administratif and/or 1 Reviewer Substantif for a SPECIFIC HackatonTahap.
+     * Assign multiple Reviewers for Administratif and/or Substantif for a SPECIFIC HackatonTahap.
      */
     public function assignReviewer(Request $request, HackatonSession $session, HackatonSubmission $submission)
     {
         abort_if($submission->hackaton_session_id !== $session->id, 404);
 
         $validated = $request->validate([
-            'hackaton_tahap_id'         => 'required|integer|exists:hackaton_tahap,id',
-            'administratif_reviewer_id' => 'nullable|integer|exists:users,id',
-            'substantif_reviewer_id'    => 'nullable|integer|exists:users,id',
+            'hackaton_tahap_id'           => 'required|integer|exists:hackaton_tahap,id',
+            'administratif_reviewer_ids'  => 'nullable|array',
+            'administratif_reviewer_ids.*' => 'integer|exists:users,id',
+            'substantif_reviewer_ids'     => 'nullable|array',
+            'substantif_reviewer_ids.*'   => 'integer|exists:users,id',
         ]);
 
         $tahap = $session->tahap()->where('id', $validated['hackaton_tahap_id'])->firstOrFail();
 
-        $newAdminRevId = $validated['administratif_reviewer_id'] ?? null;
-        $newSubRevId   = $validated['substantif_reviewer_id'] ?? null;
+        $newAdminIds = collect($validated['administratif_reviewer_ids'] ?? [])
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values();
 
-        // 1. Handle Administratif slot for THIS Tahap
-        $currentAdminAssign = $submission->reviewerAssignments()
+        $newSubIds = collect($validated['substantif_reviewer_ids'] ?? [])
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        // 1. Sync Administratif reviewers for THIS Tahap
+        $currentAdminAssigns = $submission->reviewerAssignments()
             ->where('hackaton_tahap_id', $tahap->id)
             ->where('review_type', HackatonSubmissionReviewer::TYPE_ADMINISTRATIF)
-            ->first();
-        $adminChanged = ($currentAdminAssign?->user_id != $newAdminRevId);
+            ->get();
+        $currentAdminIds = $currentAdminAssigns->pluck('user_id');
 
-        if ($adminChanged) {
-            $hasAdminReview = $submission->adminReviews()
+        $removedAdminIds = $currentAdminIds->diff($newAdminIds);
+        if ($removedAdminIds->isNotEmpty()) {
+            $hasSubmittedAdmin = $submission->adminReviews()
                 ->where('hackaton_tahap_id', $tahap->id)
+                ->whereIn('reviewer_id', $removedAdminIds)
                 ->exists();
-            if ($currentAdminAssign && $hasAdminReview) {
+            if ($hasSubmittedAdmin) {
                 return back()
-                    ->with('error', "Tidak dapat mengubah Reviewer Administratif Tahap {$tahap->tahap_ke} karena hasil review sudah tersimpan.")
+                    ->with('error', "Tidak dapat menghapus Reviewer Administratif Tahap {$tahap->tahap_ke} yang sudah menyimpan hasil review.")
                     ->with('active_tahap_ke', $tahap->tahap_ke);
-            }
-
-            if ($newAdminRevId) {
-                HackatonSubmissionReviewer::updateOrCreate(
-                    [
-                        'hackaton_submission_id' => $submission->id,
-                        'hackaton_tahap_id'      => $tahap->id,
-                        'review_type'            => HackatonSubmissionReviewer::TYPE_ADMINISTRATIF,
-                    ],
-                    [
-                        'user_id' => (int) $newAdminRevId,
-                    ]
-                );
-            } elseif ($currentAdminAssign) {
-                $currentAdminAssign->delete();
             }
         }
 
-        // 2. Handle Substantif slot for THIS Tahap
-        $currentSubAssign = $submission->reviewerAssignments()
+        // 2. Sync Substantif reviewers for THIS Tahap
+        $currentSubAssigns = $submission->reviewerAssignments()
             ->where('hackaton_tahap_id', $tahap->id)
             ->where('review_type', HackatonSubmissionReviewer::TYPE_SUBSTANTIF)
-            ->first();
-        $subChanged = ($currentSubAssign?->user_id != $newSubRevId);
+            ->get()
+            ->keyBy('user_id');
+        $currentSubIds = $currentSubAssigns->keys();
 
-        if ($subChanged) {
-            $hasSubReview = $submission->substantifReviews()
+        $removedSubIds = $currentSubIds->diff($newSubIds);
+        if ($removedSubIds->isNotEmpty()) {
+            // Allow removing a reviewer if they declared conflict of interest; block if they already submitted scores
+            $nonConflictRemoved = $removedSubIds->filter(fn($uid) => $currentSubAssigns->get($uid)?->bebas_konflik !== false);
+            if ($nonConflictRemoved->isNotEmpty()) {
+                $hasSubmittedSub = $submission->substantifReviews()
+                    ->where('hackaton_tahap_id', $tahap->id)
+                    ->whereIn('reviewer_id', $nonConflictRemoved)
+                    ->exists();
+                if ($hasSubmittedSub) {
+                    return back()
+                        ->with('error', "Tidak dapat menghapus Reviewer Substantif Tahap {$tahap->tahap_ke} yang sudah menyimpan hasil penilaian.")
+                        ->with('active_tahap_ke', $tahap->tahap_ke);
+                }
+            }
+        }
+
+        $adminChanged = $removedAdminIds->isNotEmpty() || $newAdminIds->diff($currentAdminIds)->isNotEmpty();
+        $subChanged = $removedSubIds->isNotEmpty() || $newSubIds->diff($currentSubIds)->isNotEmpty();
+
+        if ($removedAdminIds->isNotEmpty()) {
+            $submission->reviewerAssignments()
                 ->where('hackaton_tahap_id', $tahap->id)
-                ->exists();
-            if ($currentSubAssign && $hasSubReview && $currentSubAssign->bebas_konflik !== false) {
-                return back()
-                    ->with('error', "Tidak dapat mengubah Reviewer Substantif Tahap {$tahap->tahap_ke} karena hasil penilaian sudah tersimpan.")
-                    ->with('active_tahap_ke', $tahap->tahap_ke);
-            }
+                ->where('review_type', HackatonSubmissionReviewer::TYPE_ADMINISTRATIF)
+                ->whereIn('user_id', $removedAdminIds)
+                ->delete();
+        }
+        foreach ($newAdminIds->diff($currentAdminIds) as $uid) {
+            HackatonSubmissionReviewer::firstOrCreate([
+                'hackaton_submission_id' => $submission->id,
+                'hackaton_tahap_id'      => $tahap->id,
+                'user_id'                => $uid,
+                'review_type'            => HackatonSubmissionReviewer::TYPE_ADMINISTRATIF,
+            ]);
+        }
 
-            if ($newSubRevId) {
-                HackatonSubmissionReviewer::updateOrCreate(
-                    [
-                        'hackaton_submission_id' => $submission->id,
-                        'hackaton_tahap_id'      => $tahap->id,
-                        'review_type'            => HackatonSubmissionReviewer::TYPE_SUBSTANTIF,
-                    ],
-                    [
-                        'user_id'              => (int) $newSubRevId,
-                        'bebas_konflik'        => null,
-                        'konflik_alasan'       => null,
-                        'konflik_responded_at' => null,
-                    ]
-                );
-            } elseif ($currentSubAssign) {
-                $currentSubAssign->delete();
-            }
+        if ($removedSubIds->isNotEmpty()) {
+            $submission->reviewerAssignments()
+                ->where('hackaton_tahap_id', $tahap->id)
+                ->where('review_type', HackatonSubmissionReviewer::TYPE_SUBSTANTIF)
+                ->whereIn('user_id', $removedSubIds)
+                ->delete();
+        }
+        foreach ($newSubIds->diff($currentSubIds) as $uid) {
+            HackatonSubmissionReviewer::firstOrCreate(
+                [
+                    'hackaton_submission_id' => $submission->id,
+                    'hackaton_tahap_id'      => $tahap->id,
+                    'user_id'                => $uid,
+                    'review_type'            => HackatonSubmissionReviewer::TYPE_SUBSTANTIF,
+                ],
+                [
+                    'bebas_konflik'        => null,
+                    'konflik_alasan'       => null,
+                    'konflik_responded_at' => null,
+                ]
+            );
         }
 
         if ($adminChanged || $subChanged) {
-            $adminName = $newAdminRevId ? (User::find($newAdminRevId)?->name ?? '-') : 'Belum ditugaskan';
-            $subName   = $newSubRevId ? (User::find($newSubRevId)?->name ?? '-') : 'Belum ditugaskan';
+            $adminNames = $newAdminIds->isNotEmpty()
+                ? User::whereIn('id', $newAdminIds)->pluck('name')->join(', ')
+                : 'Belum ditugaskan';
+            $subNames = $newSubIds->isNotEmpty()
+                ? User::whereIn('id', $newSubIds)->pluck('name')->join(', ')
+                : 'Belum ditugaskan';
 
             HackatonStatusLog::logSubmissionStatus(
                 $submission->id,
                 is_object($submission->status) ? $submission->status->value : $submission->status,
-                ($newAdminRevId || $newSubRevId) ? 'sedang_direview' : (is_object($submission->status) ? $submission->status->value : $submission->status),
-                "Penugasan reviewer Tahap {$tahap->tahap_ke} ({$tahap->nama_tahap}) diperbarui oleh admin (Administratif: {$adminName}; Substantif: {$subName})",
+                ($newAdminIds->isNotEmpty() || $newSubIds->isNotEmpty())
+                    ? 'sedang_direview'
+                    : (is_object($submission->status) ? $submission->status->value : $submission->status),
+                "Penugasan reviewer Tahap {$tahap->tahap_ke} ({$tahap->nama_tahap}) diperbarui oleh admin (Administratif: {$adminNames}; Substantif: {$subNames})",
                 Auth::id(),
                 'admin'
             );
@@ -945,48 +979,67 @@ class SubmissionAdminController extends Controller
         foreach ($submissions as $sub) {
             $selectedId = $selectedTahap?->id;
 
-            $adminRev = $selectedId
-                ? $sub->adminReviews->firstWhere('hackaton_tahap_id', $selectedId)
-                : $sub->adminReviews->first();
+            $adminRevs = $selectedId
+                ? $sub->adminReviews->where('hackaton_tahap_id', $selectedId)->values()
+                : $sub->adminReviews;
 
-            $subRev = $selectedId
-                ? $sub->substantifReviews->firstWhere('hackaton_tahap_id', $selectedId)
-                : $sub->substantifReviews->first();
+            $subRevs = $selectedId
+                ? $sub->substantifReviews->where('hackaton_tahap_id', $selectedId)->values()
+                : $sub->substantifReviews;
 
-            $adminAssign = $selectedId
-                ? $sub->reviewerAssignments->first(fn($a) => $a->hackaton_tahap_id === $selectedId && $a->review_type === HackatonSubmissionReviewer::TYPE_ADMINISTRATIF)
-                : null;
+            $adminAssigns = $selectedId
+                ? $sub->reviewerAssignments->filter(fn($a) => $a->hackaton_tahap_id === $selectedId && $a->review_type === HackatonSubmissionReviewer::TYPE_ADMINISTRATIF)->values()
+                : collect();
 
-            $subAssign = $selectedId
-                ? $sub->reviewerAssignments->first(fn($a) => $a->hackaton_tahap_id === $selectedId && $a->review_type === HackatonSubmissionReviewer::TYPE_SUBSTANTIF)
-                : null;
+            $subAssigns = $selectedId
+                ? $sub->reviewerAssignments->filter(fn($a) => $a->hackaton_tahap_id === $selectedId && $a->review_type === HackatonSubmissionReviewer::TYPE_SUBSTANTIF)->values()
+                : collect();
 
             $adminData = null;
-            if ($adminRev) {
+            if ($adminRevs->isNotEmpty()) {
+                $firstAdmin = $adminRevs->first();
                 $adminData = [
-                    'terpenuhi'       => $adminRev->terpenuhi_count,
-                    'total'           => $adminRev->total_items,
-                    'persentase'      => (float) $adminRev->persentase,
-                    'wajib_terpenuhi' => $adminRev->wajib_terpenuhi,
-                    'wajib_total'     => $adminRev->wajib_total,
-                    'all_wajib'       => $adminRev->allWajibFulfilled(),
+                    'reviewer_count'  => $adminRevs->count(),
+                    'terpenuhi'       => round($adminRevs->avg('terpenuhi_count'), 1),
+                    'total'           => $firstAdmin->total_items,
+                    'persentase'      => round((float) $adminRevs->avg('persentase'), 2),
+                    'wajib_terpenuhi' => (int) $adminRevs->min('wajib_terpenuhi'),
+                    'wajib_total'     => $firstAdmin->wajib_total,
+                    'all_wajib'       => $adminRevs->every(fn($r) => $r->allWajibFulfilled()),
                 ];
             }
 
             $substantifData = null;
-            if ($subRev) {
-                $scoresByItem = $subRev->scores
-                    ->pluck('nilai', 'hackaton_substantif_item_id')
-                    ->all();
-                $substantifData = $rubricService->calculateSubstantifSummary($kriterias, $scoresByItem);
+            if ($subRevs->isNotEmpty()) {
+                $summaries = $subRevs->map(function ($sRev) use ($rubricService, $kriterias) {
+                    $scoresByItem = $sRev->scores
+                        ->pluck('nilai', 'hackaton_substantif_item_id')
+                        ->all();
+                    return $rubricService->calculateSubstantifSummary($kriterias, $scoresByItem);
+                });
+
+                $avgPerKriteria = [];
+                foreach ($kriterias as $k) {
+                    $avgPerKriteria[$k->id] = [
+                        'kontribusi_100' => round($summaries->avg(fn($s) => $s['per_kriteria'][$k->id]['kontribusi_100'] ?? 0), 2),
+                        'avg_4'          => round($summaries->avg(fn($s) => $s['per_kriteria'][$k->id]['avg_4'] ?? 0), 2),
+                    ];
+                }
+
+                $substantifData = [
+                    'reviewer_count'    => $subRevs->count(),
+                    'per_kriteria'      => $avgPerKriteria,
+                    'total_nilai'       => round((float) $summaries->avg('total_nilai'), 2),
+                    'rata_rata_skala_4' => round((float) $summaries->avg('rata_rata_skala_4'), 2),
+                ];
             }
 
             $scoreMap[$sub->id] = [
-                'admin'        => $adminData,
-                'substantif'   => $substantifData,
-                'total'        => $substantifData['total_nilai'] ?? null,
-                'admin_assign' => $adminAssign,
-                'sub_assign'   => $subAssign,
+                'admin'         => $adminData,
+                'substantif'    => $substantifData,
+                'total'         => $substantifData['total_nilai'] ?? null,
+                'admin_assigns' => $adminAssigns,
+                'sub_assigns'   => $subAssigns,
             ];
         }
 
