@@ -51,6 +51,17 @@ Route::prefix('admin_equity')->name('admin_equity.')->middleware(['auth', 'role:
     // Equity News Management Routes
     Route::resource('news', \App\Http\Controllers\AdminEquity\EquityNewsController::class);
 
+    // Equity Partners (Mitra EQUITY) Routes
+    Route::prefix('partners')->name('partners.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'store'])->name('store');
+        Route::put('/{partner}', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'update'])->name('update');
+        Route::delete('/{partner}', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'destroy'])->name('destroy');
+        Route::post('/import', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'import'])->name('import');
+        Route::get('/template', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'template'])->name('template');
+        Route::delete('/clear/all', [\App\Http\Controllers\AdminEquity\EquityPartnerController::class, 'clear'])->name('clear');
+    });
+
     // Hibah Modul Ajar Routes
     Route::prefix('hibah-modul')->name('hibah_modul.')->group(function () {
         // CRUD Sesi Hibah Modul

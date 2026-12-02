@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\EquityNews;
+use App\Models\EquityPartner;
 use Illuminate\Http\Request;
 
 class EquityController extends Controller
@@ -14,7 +15,12 @@ class EquityController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('equity.equity', compact('equityNews'));
+        $equityPartners = EquityPartner::where('is_active', true)
+            ->orderBy('order')
+            ->orderBy('id')
+            ->get();
+
+        return view('equity.equity', compact('equityNews', 'equityPartners'));
     }
 
     public function showNews($slug)

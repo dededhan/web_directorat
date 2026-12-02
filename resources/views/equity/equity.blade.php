@@ -85,6 +85,229 @@
             </div>
         </section>
 
+        {{-- Mitra EQUITY UNJ Section --}}
+        @php
+            $partnersCollection = ($equityPartners ?? collect());
+            $partnersJson = $partnersCollection->values()->map(function ($p, $idx) {
+                return [
+                    'no' => $idx + 1,
+                    'bendera' => $p->bendera,
+                    'negara' => $p->negara,
+                    'kode_iso' => $p->kode_iso,
+                    'flag_url' => $p->flag_url,
+                    'institusi' => $p->institusi,
+                    'nama_mitra' => $p->nama_mitra,
+                ];
+            });
+            $countrySummary = $partnersCollection->groupBy('negara')->map(function ($items, $negara) {
+                $first = $items->first();
+                return [
+                    'negara' => $negara,
+                    'kode_iso' => $first->kode_iso,
+                    'flag_url' => $first->flag_url,
+                    'bendera' => $first->bendera,
+                    'count' => $items->count(),
+                ];
+            })->sortByDesc('count')->values();
+            $totalInstitusi = $partnersCollection->pluck('institusi')->unique()->count();
+        @endphp
+
+        @if($partnersCollection->isNotEmpty())
+        <section id="mitra" class="bg-brand-light py-14 sm:py-16 border-t border-gray-100"
+                 x-data="{
+                     partners: {{ Js::from($partnersJson) }},
+                     countries: {{ Js::from($countrySummary) }},
+                     selectedCountry: 'ALL',
+                     search: '',
+                     perPage: 10,
+                     page: 1,
+                     showAll: false,
+                     get filtered() {
+                         const q = this.search.trim().toLowerCase();
+                         return this.partners.filter(p => {
+                             const matchCountry = this.selectedCountry === 'ALL' || p.negara === this.selectedCountry;
+                             if (!matchCountry) return false;
+                             if (!q) return true;
+                             return (p.negara || '').toLowerCase().includes(q)
+                                 || (p.kode_iso || '').toLowerCase().includes(q)
+                                 || (p.institusi || '').toLowerCase().includes(q)
+                                 || (p.nama_mitra || '').toLowerCase().includes(q);
+                         });
+                     },
+                     get totalPages() {
+                         return Math.max(1, Math.ceil(this.filtered.length / this.perPage));
+                     },
+                     get paginated() {
+                         if (this.showAll) return this.filtered;
+                         const start = (this.page - 1) * this.perPage;
+                         return this.filtered.slice(start, start + this.perPage);
+                     },
+                     selectCountry(negara) {
+                         this.selectedCountry = negara;
+                         this.page = 1;
+                     }
+                 }">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-8">
+                    <p class="text-brand-accent font-semibold tracking-widest uppercase text-xs sm:text-sm">Jejaring Kolaborasi Global</p>
+                    <h2 class="mt-1 text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-brand-dark">Mitra Program EQUITY UNJ</h2>
+                    <p class="mt-2 text-base text-gray-600 max-w-2xl mx-auto">
+                        Daftar mitra akademik dan institusi nasional maupun internasional dalam mendukung Program EQUITY Universitas Negeri Jakarta
+                    </p>
+                </div>
+
+                {{-- Summary Badges --}}
+                <div class="flex flex-wrap justify-center gap-3 sm:gap-5 mb-6">
+                    <div class="bg-white border border-gray-200 rounded-xl px-5 py-3 shadow-sm flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-brand-accent/10 text-brand-accent flex items-center justify-center">
+                            <i class="fas fa-users text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-xl font-bold text-brand-dark leading-none">{{ $partnersCollection->count() }}</div>
+                            <div class="text-xs text-gray-500 mt-0.5">Total Mitra</div>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-xl px-5 py-3 shadow-sm flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-brand-accent/10 text-brand-accent flex items-center justify-center">
+                            <i class="fas fa-university text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-xl font-bold text-brand-dark leading-none">{{ $totalInstitusi }}</div>
+                            <div class="text-xs text-gray-500 mt-0.5">Universitas / Institusi</div>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-xl px-5 py-3 shadow-sm flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-brand-accent/10 text-brand-accent flex items-center justify-center">
+                            <i class="fas fa-globe-asia text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-xl font-bold text-brand-dark leading-none">{{ $countrySummary->count() }}</div>
+                            <div class="text-xs text-gray-500 mt-0.5">Negara</div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Country Filter Pills --}}
+                <div class="flex flex-wrap justify-center gap-2 mb-6">
+                    <button type="button"
+                            @click="selectCountry('ALL')"
+                            :class="selectedCountry === 'ALL' ? 'bg-brand-accent text-white border-brand-accent shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:border-brand-accent/50'"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition">
+                        <span>Semua Negara</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[11px]"
+                              :class="selectedCountry === 'ALL' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'"
+                              x-text="partners.length"></span>
+                    </button>
+                    <template x-for="c in countries" :key="c.negara">
+                        <button type="button"
+                                @click="selectCountry(c.negara)"
+                                :class="selectedCountry === c.negara ? 'bg-brand-accent text-white border-brand-accent shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:border-brand-accent/50'"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition">
+                            <template x-if="c.flag_url">
+                                <img :src="c.flag_url" :alt="c.negara" class="w-4 h-3 object-cover rounded-[2px]" loading="lazy">
+                            </template>
+                            <span x-text="c.negara"></span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[11px]"
+                                  :class="selectedCountry === c.negara ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'"
+                                  x-text="c.count"></span>
+                        </button>
+                    </template>
+                </div>
+
+                {{-- Table Card --}}
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="relative w-full sm:w-80">
+                            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input type="text"
+                                   x-model="search"
+                                   @input="page = 1"
+                                   placeholder="Cari nama mitra, universitas, atau negara..."
+                                   class="w-full pl-10 pr-4 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-accent/40 focus:border-brand-accent outline-none">
+                        </div>
+                        <div class="flex items-center justify-between sm:justify-end gap-3 text-xs sm:text-sm text-gray-500">
+                            <span>
+                                Menampilkan <strong class="text-brand-dark" x-text="paginated.length"></strong> dari <strong class="text-brand-dark" x-text="filtered.length"></strong> mitra
+                            </span>
+                            <button type="button"
+                                    @click="showAll = !showAll; page = 1"
+                                    class="text-brand-accent hover:underline font-medium">
+                                <span x-text="showAll ? 'Tampilkan Per Halaman' : 'Tampilkan Semua'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-100">
+                            <thead class="bg-gray-50/80">
+                                <tr>
+                                    <th class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider w-14">No</th>
+                                    <th class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Negara</th>
+                                    <th class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Universitas / Institusi</th>
+                                    <th class="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Nama Mitra</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 bg-white">
+                                <template x-for="(partner, idx) in paginated" :key="partner.no + '-' + idx">
+                                    <tr class="hover:bg-amber-50/40 transition-colors">
+                                        <td class="px-4 py-3.5 whitespace-nowrap text-sm text-gray-500"
+                                            x-text="showAll ? (idx + 1) : ((page - 1) * perPage + idx + 1)"></td>
+                                        <td class="px-4 py-3.5 whitespace-nowrap text-sm font-medium text-brand-dark">
+                                            <div class="flex items-center gap-2.5">
+                                                <template x-if="partner.flag_url">
+                                                    <img :src="partner.flag_url"
+                                                         :alt="partner.negara"
+                                                         class="w-6 h-4 object-cover rounded-sm shadow-sm flex-shrink-0"
+                                                         loading="lazy">
+                                                </template>
+                                                <span x-text="partner.negara"></span>
+                                                <template x-if="partner.kode_iso">
+                                                    <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-gray-100 text-gray-600"
+                                                          x-text="partner.kode_iso"></span>
+                                                </template>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3.5 text-sm text-gray-700" x-text="partner.institusi"></td>
+                                        <td class="px-4 py-3.5 text-sm font-semibold text-brand-dark" x-text="partner.nama_mitra"></td>
+                                    </tr>
+                                </template>
+                                <tr x-show="filtered.length === 0">
+                                    <td colspan="4" class="px-4 py-10 text-center text-sm text-gray-500">
+                                        Tidak ada data mitra yang sesuai dengan pencarian Anda.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {{-- Pagination Controls --}}
+                    <div x-show="!showAll && totalPages > 1"
+                         class="px-4 py-3.5 bg-gray-50/60 border-t border-gray-100 flex items-center justify-between">
+                        <button type="button"
+                                @click="if (page > 1) page--"
+                                :disabled="page === 1"
+                                :class="page === 1 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white'"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 border border-gray-200 rounded-lg transition">
+                            <i class="fas fa-chevron-left text-xs"></i>
+                            <span>Sebelumnya</span>
+                        </button>
+                        <span class="text-xs sm:text-sm text-gray-600">
+                            Halaman <strong x-text="page"></strong> dari <strong x-text="totalPages"></strong>
+                        </span>
+                        <button type="button"
+                                @click="if (page < totalPages) page++"
+                                :disabled="page === totalPages"
+                                :class="page === totalPages ? 'opacity-40 cursor-not-allowed' : 'hover:bg-white'"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-gray-700 border border-gray-200 rounded-lg transition">
+                            <span>Berikutnya</span>
+                            <i class="fas fa-chevron-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        @endif
+
         {{-- Supported By Section --}}
         <section class="bg-gray-50 py-12 sm:py-16">
             <div class="container mx-auto px-4 sm:px-6 lg:px-8">

@@ -95,6 +95,13 @@
                     <i class='bx bxs-news text-2xl flex-shrink-0'></i>
                     <span x-show="open || mobileOpen" class="font-medium">Berita & Informasi</span>
                 </a>
+
+                <a href="{{ route('admin_equity.partners.index') }}"
+                   class="flex items-center space-x-4 rounded-lg p-3 transition-colors duration-200 {{ request()->routeIs('admin_equity.partners.*') ? 'bg-teal-600 font-semibold text-white shadow-md' : 'hover:bg-gray-700' }}"
+                   :class="{'justify-center': !open && !mobileOpen}">
+                    <i class='bx bx-globe text-2xl flex-shrink-0'></i>
+                    <span x-show="open || mobileOpen" class="font-medium">Mitra EQUITY</span>
+                </a>
             </div>
 
             <!-- Equity Programs Section -->
