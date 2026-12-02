@@ -320,7 +320,7 @@
          x-cloak
          class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
          @keydown.escape.window="importModalOpen = false">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden" @click.away="importModalOpen = false">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.away="importModalOpen = false">
             <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
                 <div>
                     <h3 class="text-lg font-bold text-gray-800">Import / Generate Data Mitra dari CSV</h3>
@@ -372,6 +372,48 @@
                         Belum punya formatnya?
                         <a href="{{ route('admin_equity.partners.template') }}" class="text-indigo-600 hover:underline font-medium">Download Template CSV</a>.
                     </p>
+                </div>
+
+                {{-- Quick Format & Flag/ISO Info --}}
+                @php
+                    $commonFlags = [
+                        ['ID', 'Indonesia'], ['MY', 'Malaysia'], ['SG', 'Singapura'], ['TH', 'Thailand'],
+                        ['PH', 'Filipina'], ['JP', 'Jepang'], ['CN', 'Tiongkok'], ['TW', 'Taiwan'],
+                        ['KR', 'Korea Selatan'], ['HK', 'Hong Kong'], ['IN', 'India'], ['PK', 'Pakistan'],
+                        ['JO', 'Yordania'], ['AT', 'Austria'], ['CZ', 'Ceko'], ['AU', 'Australia'],
+                        ['US', 'Amerika Serikat'], ['GB', 'Inggris'], ['DE', 'Jerman'], ['NL', 'Belanda'],
+                    ];
+                @endphp
+                <div x-data="{ showIsoRef: false }" class="bg-indigo-50/70 border border-indigo-100 rounded-lg p-3.5 text-xs text-gray-700 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="font-semibold text-indigo-900 flex items-center gap-1.5">
+                            <i class='bx bx-info-circle text-base text-indigo-600'></i>
+                            Panduan Format &amp; Kode ISO / Bendera
+                        </p>
+                        <button type="button"
+                                @click="showIsoRef = !showIsoRef"
+                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900">
+                            <i class='bx bx-flag text-sm'></i>
+                            <span x-text="showIsoRef ? 'Sembunyikan Daftar ISO' : 'Lihat Daftar Kode ISO'"></span>
+                            <i class='bx text-sm' :class="showIsoRef ? 'bx-chevron-up' : 'bx-chevron-down'"></i>
+                        </button>
+                    </div>
+                    <ul class="list-disc list-inside space-y-1 text-gray-600">
+                        <li>Format lengkap (6 kolom): <code>No, Bendera, Negara, Kode ISO, Universitas / Institusi, Nama Mitra</code></li>
+                        <li>Format ringkas (3 kolom wajib): <code>Negara, Universitas / Institusi, Nama Mitra</code></li>
+                        <li><strong>Bendera &amp; Kode ISO otomatis terisi</strong> dari nama negara (Indonesia / Inggris). Jika ingin isi manual, gunakan 2 huruf Kode ISO (contoh: <code>ID</code>, <code>MY</code>, <code>JP</code>, <code>SG</code>, <code>US</code>).</li>
+                        <li>Gunakan tanda kutip <code>"..."</code> bila nama mitra mengandung koma/gelar (contoh: <code>"Chairul Hudaya, Ph.D."</code>).</li>
+                    </ul>
+
+                    <div x-show="showIsoRef" x-cloak class="pt-2 border-t border-indigo-100 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        @foreach($commonFlags as [$iso, $name])
+                            <div class="flex items-center gap-1.5 text-[11px] bg-white px-2 py-1 rounded border border-indigo-100">
+                                <img src="https://flagcdn.com/w40/{{ strtolower($iso) }}.png" alt="{{ $iso }}" class="w-4 h-3 object-cover rounded-[2px] flex-shrink-0" loading="lazy">
+                                <span class="font-mono font-bold text-gray-900">{{ $iso }}</span>
+                                <span class="truncate text-gray-600">{{ $name }}</span>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
 
                 {{-- Import Mode --}}
