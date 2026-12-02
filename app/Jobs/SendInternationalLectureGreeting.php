@@ -35,7 +35,8 @@ class SendInternationalLectureGreeting implements ShouldQueue
         ]);
 
         try {
-            Mail::to($greeting->recipient_email)->send(
+            $mailer = config('international_lecture.mailer', 'international_lecturer');
+            Mail::mailer($mailer)->to($greeting->recipient_email)->send(
                 new InternationalLectureGreetingMail($greeting)
             );
 

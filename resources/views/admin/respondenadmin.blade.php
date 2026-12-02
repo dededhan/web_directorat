@@ -945,12 +945,13 @@
                         _token: csrfToken
                     })
                     .then(response => {
+                        const emailFailed = response.data.email_sent === false;
                         Swal.fire({
-                            icon: 'success',
-                            title: 'Berhasil!',
+                            icon: emailFailed ? 'warning' : 'success',
+                            title: emailFailed ? 'Perhatian!' : 'Berhasil!',
                             text: response.data.message,
-                            timer: 1500,
-                            showConfirmButton: false
+                            timer: emailFailed ? undefined : 1500,
+                            showConfirmButton: emailFailed
                         });
                         
                         selectElement.dataset.previousValue = newStatus;

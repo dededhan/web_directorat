@@ -61,7 +61,8 @@ class SendInternationalLecturerEmail implements ShouldQueue
         $log?->update(['status' => 'sending', 'error' => null]);
 
         try {
-            Mail::to($lecturer->email)->send($this->buildMailable($lecturer));
+            $mailer = config('international_lecture.mailer', 'international_lecturer');
+            Mail::mailer($mailer)->to($lecturer->email)->send($this->buildMailable($lecturer));
 
             $lecturer->update([
                 'email_status' => 'sent',

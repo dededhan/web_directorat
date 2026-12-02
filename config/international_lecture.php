@@ -161,10 +161,13 @@ return [
     |--------------------------------------------------------------------------
     | Pengiriman Email Massal
     |--------------------------------------------------------------------------
+    | mailer                  : nama mailer khusus di config/mail.php agar
+    |                           terpisah dari email default (Responden, dll).
     | daily_email_limit       : maksimal email yang boleh dikirim per hari.
     | email_dispatch_interval : jeda (detik) antar email di antrean agar
     |                           tidak membebani / diblokir server SMTP.
     */
+    'mailer' => env('INTERNATIONAL_MAIL_MAILER', 'international_lecturer'),
     'daily_email_limit' => 300,
     'email_dispatch_interval' => 2,
 

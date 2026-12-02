@@ -16,11 +16,11 @@
                 </div>
             </a>
         </div>
-        <ul class="flex items-center space-x-6 text-sm font-medium">
-            <li><a href="{{ route('home') }}" class="text-white hover:text-yellow-400 transition-colors">Beranda</a></li>
+        <ul class="flex items-center space-x-4 xl:space-x-5 text-sm font-medium">
+            <li><a href="{{ route('home') }}" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">Beranda</a></li>
             
             <li class="relative">
-                <a href="#" class="desktop-dropdown-toggle text-white hover:text-yellow-400 transition-colors flex items-center">Profil <i class="fas fa-chevron-down ml-1 text-xs"></i></a>
+                <a href="#" class="desktop-dropdown-toggle text-white hover:text-yellow-400 transition-colors flex items-center whitespace-nowrap">Profil <i class="fas fa-chevron-down ml-1 text-xs"></i></a>
                 <ul class="desktop-dropdown-menu absolute hidden bg-white text-gray-800 py-2 mt-2 rounded-lg shadow-xl w-60 z-10">
                     <li><a href="{{ route('pimpinan.pimpinan') }}" class="block px-4 py-2 hover:bg-gray-100">Pimpinan Dit. ISIP</a></li>
                     <li><a href="{{ route('profile.profile') }}" class="block px-4 py-2 hover:bg-gray-100">Tugas Pokok dan Fungsi</a></li>
@@ -28,25 +28,32 @@
                 </ul>
             </li>
             <li class="relative">
-                <a href="#" class="desktop-dropdown-toggle text-white hover:text-yellow-400 transition-colors flex items-center">Sub Direktorat <i class="fas fa-chevron-down ml-1 text-xs"></i></a>
+                <a href="#" class="desktop-dropdown-toggle text-white hover:text-yellow-400 transition-colors flex items-center whitespace-nowrap">Sub Direktorat <i class="fas fa-chevron-down ml-1 text-xs"></i></a>
                 <ul class="desktop-dropdown-menu absolute hidden bg-white text-gray-800 py-2 mt-2 rounded-lg shadow-xl w-72 z-10">
                     <li><a href="{{ route('subdirektorat-inovasi.landingpage') }}" class="block px-4 py-2 hover:bg-gray-100">Subdirektorat Inovasi dan Hilirisasi</a></li>
                     <li><a href="{{ route('pemeringkatan.landing') }}" class="block px-4 py-2 hover:bg-gray-100">Subdirektorat Sistem Informasi dan Pemeringkatan</a></li>
                 </ul>
             </li>
-            <li><a href="{{ route('Berita.beritahome') }}" class="text-white hover:text-yellow-400 transition-colors">Berita</a></li>
+            <li><a href="{{ route('Berita.beritahome') }}" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">Berita</a></li>
             
             <li class="relative">
-                <a href="#" class="desktop-dropdown-toggle text-white hover:text-yellow-400 transition-colors flex items-center">Galeri <i class="fas fa-chevron-down ml-1 text-xs"></i></a>
+                <a href="#" class="desktop-dropdown-toggle text-white hover:text-yellow-400 transition-colors flex items-center whitespace-nowrap">Galeri <i class="fas fa-chevron-down ml-1 text-xs"></i></a>
                 <ul class="desktop-dropdown-menu absolute hidden bg-white text-gray-800 py-2 mt-2 rounded-lg shadow-xl w-60 z-10">
                     <li><a href="{{ route('alumni') }}" class="block px-4 py-2 hover:bg-gray-100">Alumni Berdampak</a></li>
                     <li><a href="{{ route('galeri.sustainability') }}" class="block px-4 py-2 hover:bg-gray-100">Sustainability</a></li>
                 </ul>
             </li>
-            <li><a href="{{ route('documents.public.index') }}" class="text-white hover:text-yellow-400 transition-colors">Dokumen</a></li>
-            <li><a href="{{ route('equity') }}" class="text-white hover:text-yellow-400 transition-colors">EQUITY</a></li>
-            <li><a href="{{ route('hackaton.info') }}" class="text-white hover:text-yellow-400 transition-colors">HACKATHON</a></li>
-            <li><a href="https://sso.unj.ac.id/login" class="text-white hover:text-yellow-400 transition-colors">SSO</a></li>
+            <li><a href="{{ route('documents.public.index') }}" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">Dokumen</a></li>
+            <li><a href="{{ route('equity') }}" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">EQUITY</a></li>
+            <li><a href="{{ route('hackaton.info') }}" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">HACKATHON</a></li>
+            <li><a href="https://sso.unj.ac.id/login" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">SSO</a></li>
+            <li>
+                <a href="{{ route('direktorat_office.dashboard') }}"
+                   title="Dashboard Surat Resmi Kampus & Cek Kinerja Direktorat"
+                   class="hover:text-yellow-400 transition-colors whitespace-nowrap {{ request()->routeIs('direktorat_office.*') ? 'text-yellow-400 font-semibold' : 'text-white' }}">
+                    SURAT &amp; KINERJA
+                </a>
+            </li>
             
             {{-- Language Switcher --}}
             <li class="relative">
@@ -177,6 +184,7 @@
             <li><a href="{{ route('equity') }}" class="flex items-center text-white py-3 px-4 hover:bg-white/10 rounded-md mx-2"><i class="fas fa-chart-line w-6 mr-2"></i><span>EQUITY</span></a></li>
             <li><a href="{{ route('hackaton.info') }}" class="flex items-center text-white py-3 px-4 hover:bg-white/10 rounded-md mx-2"><i class="fas fa-laptop-code w-6 mr-2"></i><span>HACKATHON</span></a></li>
             <li><a href="https://sso.unj.ac.id/login" class="flex items-center text-white py-3 px-4 hover:bg-white/10 rounded-md mx-2"><i class="fas fa-key w-6 mr-2"></i><span>SSO</span></a></li>
+            <li><a href="{{ route('direktorat_office.dashboard') }}" class="flex items-center text-white py-3 px-4 hover:bg-white/10 rounded-md mx-2 {{ request()->routeIs('direktorat_office.*') ? 'bg-white/15 font-semibold text-yellow-300' : '' }}"><i class="fas fa-th-large w-6 mr-2"></i><span>Surat &amp; Kinerja</span></a></li>
             
             {{-- Mobile Language Switcher --}}
             <li class="px-2">

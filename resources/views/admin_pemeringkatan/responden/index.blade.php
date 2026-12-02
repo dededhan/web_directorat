@@ -318,13 +318,14 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.message) {
+                        const emailFailed = data.email_sent === false;
                         Swal.fire({
-                            icon: 'success',
-                            title: 'Berhasil!',
+                            icon: emailFailed ? 'warning' : 'success',
+                            title: emailFailed ? 'Perhatian!' : 'Berhasil!',
                             text: data.message,
-                            timer: 2000,
-                            showConfirmButton: false
-                        })
+                            timer: emailFailed ? undefined : 2000,
+                            showConfirmButton: emailFailed
+                        });
                         this.dataset.previousValue = newStatus;
                         
                         if (newStatus === 'clear') {

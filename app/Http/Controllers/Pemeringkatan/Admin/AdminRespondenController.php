@@ -352,24 +352,30 @@ class AdminRespondenController extends Controller
             ]);
 
             try {
-                if (empty($responden->email)) {
+                $email = trim((string) $responden->email);
+                if ($email === '') {
                     throw new \Exception('Email responden tidak boleh kosong');
+                }
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    throw new \Exception("Format email responden tidak valid: {$email}");
                 }
                 if (empty($responden->fullname)) {
                     throw new \Exception('Nama responden tidak boleh kosong');
                 }
-                Mail::to($responden->email)->send(new RespondenInvitationMail($responden));
+                Mail::to($email)->send(new RespondenInvitationMail($responden));
 
                 return response()->json([
                     'message' => 'Status berhasil diperbarui dan email telah dikirim.',
-                    'new_status' => $newStatus
+                    'new_status' => $newStatus,
+                    'email_sent' => true,
                 ]);
             } catch (\Exception $e) {
                 Log::error('Email error for responden ' . $responden->id . ': ' . $e->getMessage());
 
                 return response()->json([
                     'message' => 'Status berhasil diupdate, tapi email gagal dikirim: ' . $e->getMessage(),
-                    'new_status' => $newStatus
+                    'new_status' => $newStatus,
+                    'email_sent' => false,
                 ], 200);
             }
         } else {

@@ -275,3 +275,4 @@ require __DIR__ . '/inovasi.php';
 require __DIR__ . '/inovchalange.php';
 require __DIR__ . '/hackaton.php';
 require __DIR__ . '/equity.php';
+require __DIR__ . '/direktorat_office.php';

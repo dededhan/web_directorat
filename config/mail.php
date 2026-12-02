@@ -50,6 +50,23 @@ return [
             'verify_peer' => env('MAIL_VERIFY_PEER', true),
         ],
 
+        'international_lecturer' => [
+            'transport' => 'smtp',
+            'scheme' => env('INTERNATIONAL_MAIL_SCHEME', env('MAIL_SCHEME')),
+            'url' => env('INTERNATIONAL_MAIL_URL'),
+            'host' => env('INTERNATIONAL_MAIL_HOST', env('MAIL_HOST', '127.0.0.1')),
+            'port' => env('INTERNATIONAL_MAIL_PORT', env('MAIL_PORT', 587)),
+            'username' => env('INTERNATIONAL_MAIL_USERNAME', env('MAIL_USERNAME')),
+            'password' => env('INTERNATIONAL_MAIL_PASSWORD', env('MAIL_PASSWORD')),
+            'timeout' => null,
+            'local_domain' => env('INTERNATIONAL_MAIL_EHLO_DOMAIN', env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST))),
+            'verify_peer' => env('INTERNATIONAL_MAIL_VERIFY_PEER', env('MAIL_VERIFY_PEER', true)),
+            'from' => [
+                'address' => env('INTERNATIONAL_MAIL_FROM_ADDRESS', env('INTERNATIONAL_MAIL_USERNAME', env('MAIL_FROM_ADDRESS', 'hello@example.com'))),
+                'name' => env('INTERNATIONAL_MAIL_FROM_NAME', env('MAIL_FROM_NAME', 'Example')),
+            ],
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

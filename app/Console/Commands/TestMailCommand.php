@@ -13,7 +13,9 @@ class TestMailCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'mail:test {email : Alamat email penerima untuk uji coba kirim}';
+    protected $signature = 'mail:test
+                            {email : Alamat email penerima untuk uji coba kirim}
+                            {--mailer= : Nama mailer di config/mail.php (contoh: smtp atau international_lecturer)}';
 
     /**
      * The console command description.
@@ -34,10 +36,16 @@ class TestMailCommand extends Command
             return Command::FAILURE;
         }
 
-        $mailer = config('mail.default');
-        $fromAddress = config('mail.from.address');
-        $fromName = config('mail.from.name');
-        $smtpConfig = config("mail.mailers.{$mailer}", []);
+        $mailer = $this->option('mailer') ?: config('mail.default');
+        $smtpConfig = config("mail.mailers.{$mailer}");
+
+        if (!is_array($smtpConfig)) {
+            $this->error("Mailer '{$mailer}' tidak ditemukan di config/mail.php.");
+            return Command::FAILURE;
+        }
+
+        $fromAddress = $smtpConfig['from']['address'] ?? config('mail.from.address');
+        $fromName = $smtpConfig['from']['name'] ?? config('mail.from.name');
 
         $this->info('========================================================');
         $this->info('  Uji Coba Konfigurasi Email / SMTP (Mail Diagnostics)  ');
@@ -54,7 +62,7 @@ class TestMailCommand extends Command
         $startTime = microtime(true);
 
         try {
-            Mail::raw("Halo!\n\nIni adalah email uji coba dari sistem web Direktorat Universitas Negeri Jakarta.\n\nJika Anda menerima email ini, berarti konfigurasi SMTP aplikasi Laravel telah berfungsi dengan baik dan siap digunakan untuk pengiriman email ke dosen internasional.\n\nWaktu pengiriman: " . now()->format('d M Y H:i:s T') . "\n\nSalam,\n{$fromName}", function ($message) use ($recipient, $fromAddress, $fromName) {
+            Mail::mailer($mailer)->raw("Halo!\n\nIni adalah email uji coba dari sistem web Direktorat Universitas Negeri Jakarta.\n\nJika Anda menerima email ini, berarti konfigurasi SMTP mailer '{$mailer}' telah berfungsi dengan baik.\n\nWaktu pengiriman: " . now()->format('d M Y H:i:s T') . "\n\nSalam,\n{$fromName}", function ($message) use ($recipient) {
                 $message->to($recipient)
                     ->subject('[TEST] Uji Coba Konfigurasi Email - Universitas Negeri Jakarta');
             });

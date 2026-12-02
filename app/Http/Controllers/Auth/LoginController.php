@@ -103,6 +103,10 @@ class LoginController extends Controller
                 }
             }
 
+            if (str_contains((string) url()->previous(), 'direktorat-office')) {
+                return redirect()->intended(route('direktorat_office.dashboard'));
+            }
+
             return redirect()->intended(route($next));
         }
 

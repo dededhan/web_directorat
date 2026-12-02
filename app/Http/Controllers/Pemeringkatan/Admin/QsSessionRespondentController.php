@@ -479,7 +479,10 @@ class QsSessionRespondentController extends Controller
         foreach ($respondents as $sessionRespondent) {
             $bank = $sessionRespondent->bankRespondent;
 
-            if (empty($bank->email)) {
+            $email = trim((string) ($bank->email ?? ''));
+
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                Log::warning("Skipped invalid consent email for session respondent #{$sessionRespondent->id}: {$email}");
                 $failed++;
                 continue;
             }
@@ -490,7 +493,7 @@ class QsSessionRespondentController extends Controller
             }
 
             try {
-                Mail::to($bank->email)->send(
+                Mail::to($email)->send(
                     new SessionConsentMail($bank, $sessionRespondent, $session, $languageMode)
                 );
 
@@ -501,7 +504,7 @@ class QsSessionRespondentController extends Controller
 
                 $sent++;
             } catch (\Exception $e) {
-                Log::error("Failed to send consent email to {$bank->email}: " . $e->getMessage());
+                Log::error("Failed to send consent email to {$email}: " . $e->getMessage());
                 $failed++;
             }
         }
@@ -531,8 +534,14 @@ class QsSessionRespondentController extends Controller
 
         $bank = $respondent->bankRespondent;
 
-        if (empty($bank->email)) {
+        $email = trim((string) ($bank->email ?? ''));
+
+        if ($email === '') {
             return redirect()->back()->with('error', 'Responden tidak memiliki email.');
+        }
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->with('error', "Format email responden tidak valid: {$email}");
         }
 
         if (empty($respondent->token)) {
@@ -543,7 +552,7 @@ class QsSessionRespondentController extends Controller
         $languageMode = $request->input('language_mode', $session->getLanguageMode());
 
         try {
-            Mail::to($bank->email)->send(
+            Mail::to($email)->send(
                 new SessionConsentMail($bank, $respondent, $session, $languageMode)
             );
 
@@ -552,9 +561,9 @@ class QsSessionRespondentController extends Controller
                 'email_count' => $respondent->email_count + 1,
             ]);
 
-            return redirect()->back()->with('success', "Email berhasil dikirim ulang ke {$bank->email}.");
+            return redirect()->back()->with('success', "Email berhasil dikirim ulang ke {$email}.");
         } catch (\Exception $e) {
-            Log::error("Resend failed for {$bank->email}: " . $e->getMessage());
+            Log::error("Resend failed for {$email}: " . $e->getMessage());
             return redirect()->back()->with('error', 'Gagal mengirim email: ' . $e->getMessage());
         }
     }
