@@ -171,7 +171,13 @@ class QsSessionController extends Controller
             ? $qs_session->consentAttemptLogs()->latest('attempted_at')->limit(50)->get()
             : collect();
 
-        return view('admin_pemeringkatan.qs-sessions.show', compact('qs_session', 'respondents', 'attemptLogs', 'stats'));
+        $emailQuota = [
+            'limit' => \App\Models\QsSessionRespondent::dailyEmailLimit(),
+            'used' => \App\Models\QsSessionRespondent::emailedTodayCount(),
+            'remaining' => \App\Models\QsSessionRespondent::remainingDailyEmailQuota(),
+        ];
+
+        return view('admin_pemeringkatan.qs-sessions.show', compact('qs_session', 'respondents', 'attemptLogs', 'stats', 'emailQuota'));
     }
 
     public function edit(QsSession $qs_session)

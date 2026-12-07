@@ -1203,6 +1203,21 @@
                         Email permohonan persetujuan (consent) akan dikirimkan ke responden secara resmi dari Kantor Pemeringkatan UNJ.
                     </p>
 
+                    @php
+                        $dailyEmailLimit = $emailQuota['limit'] ?? \App\Models\QsSessionRespondent::dailyEmailLimit();
+                        $usedEmailToday = $emailQuota['used'] ?? \App\Models\QsSessionRespondent::emailedTodayCount();
+                        $remainingEmailQuota = $emailQuota['remaining'] ?? \App\Models\QsSessionRespondent::remainingDailyEmailQuota();
+                    @endphp
+                    <div class="rounded-xl border px-3.5 py-2.5 text-xs flex items-center justify-between {{ $remainingEmailQuota <= 0 ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-900' }}">
+                        <div class="flex items-center gap-2 font-semibold">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Kuota Email Harian: {{ $usedEmailToday }} / {{ $dailyEmailLimit }}</span>
+                        </div>
+                        <span class="font-bold">
+                            {{ $remainingEmailQuota <= 0 ? 'Kuota Habis' : 'Sisa: ' . $remainingEmailQuota }}
+                        </span>
+                    </div>
+
                     <!-- Language Mode Selection -->
                     <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
@@ -1285,7 +1300,7 @@
                         Batal
                     </button>
                     <button type="submit" 
-                            :disabled="emailSendMode === 'selected' && selectedIds.length === 0"
+                            :disabled="{{ $remainingEmailQuota }} <= 0 || (emailSendMode === 'selected' && (selectedIds.length === 0 || selectedIds.length > {{ $remainingEmailQuota }}))"
                             class="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg shadow-sm transition">
                         <i class="fas fa-paper-plane mr-1"></i> Mulai Kirim Email
                     </button>

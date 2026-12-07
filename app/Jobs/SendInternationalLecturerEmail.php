@@ -20,18 +20,20 @@ class SendInternationalLecturerEmail implements ShouldQueue
 
     /**
      * Jumlah percobaan maksimal jika terjadi error pengiriman.
+     * Retry failsafe disabled (original: $tries = 3, $timeout = 60, $backoff = 10).
      */
-    public int $tries = 3;
+    public int $tries = 1;
+    // public int $tries = 3;
 
     /**
      * Waktu timeout per percobaan (detik).
      */
-    public int $timeout = 60;
+    // public int $timeout = 60;
 
     /**
      * Jeda antar percobaan ulang (detik).
      */
-    public int $backoff = 10;
+    // public int $backoff = 10;
 
     /**
      * @param int         $lecturerId
@@ -76,7 +78,8 @@ class SendInternationalLecturerEmail implements ShouldQueue
                 'email_error' => $e->getMessage(),
             ]);
             $log?->update(['status' => 'failed', 'error' => $e->getMessage()]);
-            throw $e;
+            // Retry failsafe disabled: do not re-throw so the queue worker does not retry
+            // throw $e;
         }
     }
 

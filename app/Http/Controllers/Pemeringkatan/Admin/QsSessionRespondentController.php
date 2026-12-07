@@ -473,10 +473,39 @@ class QsSessionRespondentController extends Controller
         }
 
         $respondents = $query->get();
+
+        $dailyLimit = QsSessionRespondent::dailyEmailLimit();
+        $remainingQuota = QsSessionRespondent::remainingDailyEmailQuota();
+
+        if ($remainingQuota <= 0) {
+            return redirect()->back()->with('error', sprintf(
+                'Kuota email harian (%d email/hari) sudah habis. Silakan kirim kembali besok.',
+                $dailyLimit
+            ));
+        }
+
+        $deferredByQuota = 0;
+        if (!empty($validated['send_all'])) {
+            if ($respondents->count() > $remainingQuota) {
+                $deferredByQuota = $respondents->count() - $remainingQuota;
+                $respondents = $respondents->take($remainingQuota);
+            }
+        } elseif ($respondents->count() > $remainingQuota) {
+            return redirect()->back()->with('error', sprintf(
+                'Kuota email harian tidak mencukupi. Dipilih %d responden, sisa kuota hari ini %d dari %d email.',
+                $respondents->count(),
+                $remainingQuota,
+                $dailyLimit
+            ));
+        }
+
         $sent = 0;
         $failed = 0;
 
         foreach ($respondents as $sessionRespondent) {
+            if ($sent >= $remainingQuota) {
+                break;
+            }
             $bank = $sessionRespondent->bankRespondent;
 
             $email = trim((string) ($bank->email ?? ''));
@@ -509,10 +538,15 @@ class QsSessionRespondentController extends Controller
             }
         }
 
+        $remainingAfter = QsSessionRespondent::remainingDailyEmailQuota();
         $message = "Email terkirim: {$sent}.";
         if ($failed > 0) {
             $message .= " Gagal: {$failed}.";
         }
+        if ($deferredByQuota > 0) {
+            $message .= " {$deferredByQuota} responden lainnya ditunda karena batas kuota harian ({$dailyLimit}/hari).";
+        }
+        $message .= " Sisa kuota hari ini: {$remainingAfter} dari {$dailyLimit}.";
 
         return redirect()
             ->route('admin_pemeringkatan.qs-sessions.show', $session)
@@ -544,6 +578,14 @@ class QsSessionRespondentController extends Controller
             return redirect()->back()->with('error', "Format email responden tidak valid: {$email}");
         }
 
+        $dailyLimit = QsSessionRespondent::dailyEmailLimit();
+        if (QsSessionRespondent::remainingDailyEmailQuota() < 1) {
+            return redirect()->back()->with('error', sprintf(
+                'Kuota email harian (%d email/hari) sudah habis. Silakan kirim kembali besok.',
+                $dailyLimit
+            ));
+        }
+
         if (empty($respondent->token)) {
             $respondent->update(['token' => Str::random(64)]);
             $respondent->refresh();
@@ -561,7 +603,8 @@ class QsSessionRespondentController extends Controller
                 'email_count' => $respondent->email_count + 1,
             ]);
 
-            return redirect()->back()->with('success', "Email berhasil dikirim ulang ke {$email}.");
+            $remainingAfter = QsSessionRespondent::remainingDailyEmailQuota();
+            return redirect()->back()->with('success', "Email berhasil dikirim ulang ke {$email}. Sisa kuota hari ini: {$remainingAfter} dari {$dailyLimit}.");
         } catch (\Exception $e) {
             Log::error("Resend failed for {$email}: " . $e->getMessage());
             return redirect()->back()->with('error', 'Gagal mengirim email: ' . $e->getMessage());

@@ -9,6 +9,28 @@ class QsSessionRespondent extends Model
 {
     use HasFactory;
 
+    /**
+     * Daily email limit for QS session respondent consent emails.
+     */
+    public const DAILY_EMAIL_LIMIT = 300;
+
+    public static function dailyEmailLimit(): int
+    {
+        return (int) config('mail.qs_respondent_daily_limit', self::DAILY_EMAIL_LIMIT);
+    }
+
+    public static function emailedTodayCount(): int
+    {
+        return static::query()
+            ->whereBetween('email_sent_at', [now()->startOfDay(), now()->endOfDay()])
+            ->count();
+    }
+
+    public static function remainingDailyEmailQuota(): int
+    {
+        return max(0, static::dailyEmailLimit() - static::emailedTodayCount());
+    }
+
     protected $fillable = [
         'qs_session_id',
         'responden_bank_id',
