@@ -150,7 +150,7 @@
             <div class="container mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center mb-8">
                     <p class="text-brand-accent font-semibold tracking-widest uppercase text-xs sm:text-sm">Jejaring Kolaborasi Global</p>
-                    <h2 class="mt-1 text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-brand-dark">Mitra Program EQUITY UNJ</h2>
+                    <h2 class="mt-1 text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-brand-dark">Mitra yang telah berkolaborasi dengan UNJ</h2>
                     <p class="mt-2 text-base text-gray-600 max-w-2xl mx-auto">
                         Daftar mitra akademik dan institusi nasional maupun internasional dalam mendukung Program EQUITY Universitas Negeri Jakarta
                     </p>
