@@ -215,7 +215,17 @@
                                     @elseif($user->role == 'reviewer_equity')
                                         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-teal-100 text-teal-800">
                                             <i class='bx bx-user-check mr-1'></i>
-                                            Reviewer
+                                            Reviewer Equity
+                                        </span>
+                                    @elseif($user->role == 'reviewer_hibah')
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                            <i class='bx bx-user-check mr-1'></i>
+                                            Reviewer Hibah
+                                        </span>
+                                    @elseif($user->role == 'reviewer_student_exchange')
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-800">
+                                            <i class='bx bx-user-check mr-1'></i>
+                                            Reviewer SE
                                         </span>
                                     @elseif($user->role == 'equity_fakultas')
                                         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
@@ -271,6 +281,16 @@
                                            title="Edit Pengguna">
                                             <i class='bx bxs-edit text-lg'></i>
                                         </a>
+                                        <form method="POST" action="{{ route('admin_equity.manageuser.reset-password', $user->id) }}"
+                                              x-ref="resetPasswordForm{{$user->id}}" class="inline">
+                                            @csrf
+                                            <button type="button"
+                                                    @click="confirmResetPassword({{ $user->id }}, @js($user->name), @js($user->email))"
+                                                    class="p-2.5 text-indigo-600 bg-indigo-100 rounded-lg hover:bg-indigo-200 transition-all duration-200 hover:scale-105"
+                                                    title="Reset Password ke Email">
+                                                <i class='bx bx-key text-lg'></i>
+                                            </button>
+                                        </form>
                                         @if(auth()->user()->role !== 'sub_admin_equity')
                                         <form method="POST" action="{{ route('admin_equity.manageuser.destroy', $user->id) }}" 
                                               x-ref="deleteForm{{$user->id}}" class="inline">
@@ -336,6 +356,16 @@
                                             <i class='bx bx-user-check mr-1'></i>
                                             Reviewer
                                         </span>
+                                    @elseif($user->role == 'reviewer_hibah')
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                            <i class='bx bx-user-check mr-1'></i>
+                                            Rev. Hibah
+                                        </span>
+                                    @elseif($user->role == 'reviewer_student_exchange')
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-cyan-100 text-cyan-800">
+                                            <i class='bx bx-user-check mr-1'></i>
+                                            Rev. SE
+                                        </span>
                                     @elseif($user->role == 'equity_fakultas')
                                         <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">
                                             <i class='bx bxs-bank mr-1'></i>
@@ -397,6 +427,16 @@
                                    title="Edit Pengguna">
                                     <i class='bx bxs-edit text-lg'></i>
                                 </a>
+                                <form method="POST" action="{{ route('admin_equity.manageuser.reset-password', $user->id) }}"
+                                      x-ref="resetPasswordFormMobile{{$user->id}}" class="inline">
+                                    @csrf
+                                    <button type="button"
+                                            @click="confirmResetPassword({{ $user->id }}, @js($user->name), @js($user->email), true)"
+                                            class="p-2 text-indigo-600 bg-indigo-100 rounded-lg hover:bg-indigo-200 transition-colors"
+                                            title="Reset Password ke Email">
+                                        <i class='bx bx-key text-lg'></i>
+                                    </button>
+                                </form>
                                 @if(auth()->user()->role !== 'sub_admin_equity')
                                 <form method="POST" action="{{ route('admin_equity.manageuser.destroy', $user->id) }}" 
                                       x-ref="deleteForm{{$user->id}}" class="inline">
@@ -481,6 +521,31 @@ document.addEventListener('alpine:init', () => {
                     this.prodi = [];
                     this.loadingProdi = false;
                 });
+        },
+
+        confirmResetPassword(userId, userName, userEmail, isMobile = false) {
+            const esc = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            Swal.fire({
+                title: 'Reset Password?',
+                html: `Password untuk <strong>${esc(userName)}</strong> akan direset menjadi alamat emailnya:<br><code class="px-2 py-1 bg-gray-100 rounded text-indigo-700 font-semibold mt-2 inline-block">${esc(userEmail)}</code>`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Reset Password!',
+                cancelButtonText: 'Batal',
+                background: '#ffffff',
+                customClass: {
+                    popup: 'rounded-xl',
+                    confirmButton: 'rounded-lg px-4 py-2',
+                    cancelButton: 'rounded-lg px-4 py-2'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const refKey = (isMobile ? 'resetPasswordFormMobile' : 'resetPasswordForm') + userId;
+                    this.$refs[refKey].submit();
+                }
+            });
         },
 
         confirmDelete(userId) {

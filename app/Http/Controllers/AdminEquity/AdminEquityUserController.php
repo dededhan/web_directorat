@@ -122,9 +122,18 @@ class AdminEquityUserController extends Controller
     }
 
 
+    private const MANAGED_ROLES = [
+        'dosen',
+        'reviewer_equity',
+        'reviewer_hibah',
+        'reviewer_student_exchange',
+        'equity_fakultas',
+        'sub_admin_equity',
+    ];
+
     public function show(User $user)
     {
-        if (!in_array($user->role, ['dosen', 'reviewer_equity', 'equity_fakultas', 'sub_admin_equity'])) {
+        if (!in_array($user->role, self::MANAGED_ROLES)) {
             abort(404);
         }
         $user->load('profile.prodi.fakultas', 'profile.fakultas', 'subAdminAssignment');
@@ -135,7 +144,7 @@ class AdminEquityUserController extends Controller
 
     public function edit(User $user)
     {
-         if (!in_array($user->role, ['dosen', 'reviewer_equity', 'equity_fakultas', 'sub_admin_equity'])) {
+        if (!in_array($user->role, self::MANAGED_ROLES)) {
             abort(404);
         }
         $user->load('profile.prodi.fakultas', 'profile.fakultas', 'subAdminAssignment');
@@ -154,12 +163,17 @@ class AdminEquityUserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        $identifierRules = ['nullable', 'string', 'max:255'];
+        if (trim((string) $request->input('identifier_number')) !== '-') {
+            $identifierRules[] = Rule::unique('equity_user_profiles', 'identifier_number')->ignore($user->profile->id ?? null);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
-            'role' => ['required', Rule::in(['dosen', 'reviewer_equity', 'reviewer_hibah', 'reviewer_student_exchange', 'equity_fakultas', 'sub_admin_equity'])],
-            'identifier_number' => ['nullable', 'string', 'max:255', Rule::unique('equity_user_profiles', 'identifier_number')->ignore($user->profile->id ?? null)],
+            'role' => ['required', Rule::in(self::MANAGED_ROLES)],
+            'identifier_number' => $identifierRules,
             'prodi_id' => 'nullable|required_if:role,dosen|exists:equity_prodi,id',
             'fakultas_id' => [
                 'nullable',
@@ -235,6 +249,27 @@ class AdminEquityUserController extends Controller
         }
     }
 
+
+    public function resetPassword(User $user)
+    {
+        if (!in_array($user->role, self::MANAGED_ROLES)) {
+            abort(404);
+        }
+
+        if (empty($user->email)) {
+            return back()->with('error', 'User tidak memiliki alamat email yang valid untuk reset password.');
+        }
+
+        try {
+            $user->update([
+                'password' => Hash::make($user->email),
+            ]);
+
+            return back()->with('success', "Password untuk {$user->name} berhasil direset ke email pengguna ({$user->email}).");
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal mereset password: ' . $e->getMessage());
+        }
+    }
 
     public function destroy(User $user)
     {

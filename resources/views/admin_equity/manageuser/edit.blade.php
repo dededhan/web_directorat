@@ -60,7 +60,17 @@
                             @elseif($user->role == 'reviewer_equity')
                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-teal-100 text-teal-800">
                                     <i class='bx bx-user-check mr-1'></i>
-                                    Reviewer
+                                    Reviewer Equity
+                                </span>
+                            @elseif($user->role == 'reviewer_hibah')
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-800">
+                                    <i class='bx bx-user-check mr-1'></i>
+                                    Reviewer Hibah
+                                </span>
+                            @elseif($user->role == 'reviewer_student_exchange')
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-cyan-100 text-cyan-800">
+                                    <i class='bx bx-user-check mr-1'></i>
+                                    Reviewer Student Exchange
                                 </span>
                             @elseif($user->role == 'equity_fakultas')
                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800">
@@ -78,6 +88,23 @@
                 </div>
             </div>
         </header>
+
+        {{-- Validation Error Summary --}}
+        @if ($errors->any())
+            <div class="mb-6 bg-red-50 border-l-4 border-red-500 rounded-xl p-4 shadow-sm">
+                <div class="flex items-start">
+                    <i class='bx bx-error-circle text-red-500 text-xl mr-3 mt-0.5 flex-shrink-0'></i>
+                    <div>
+                        <h3 class="text-sm font-semibold text-red-800">Gagal menyimpan perubahan. Periksa input berikut:</h3>
+                        <ul class="mt-2 list-disc list-inside text-sm text-red-700 space-y-1">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        @endif
 
         {{-- Enhanced Form Container --}}
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -145,12 +172,20 @@
 
                         <!-- Password Change Section -->
                         <div class="bg-amber-50 rounded-xl p-6 border border-amber-200">
-                            <div class="flex items-center space-x-2 mb-4">
-                                <i class='bx bx-info-circle text-amber-600 text-lg'></i>
-                                <h4 class="text-base font-semibold text-amber-800">Ubah Password</h4>
-                                <span class="text-xs bg-amber-200 text-amber-700 px-2 py-1 rounded-full">Opsional</span>
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                                <div class="flex items-center space-x-2">
+                                    <i class='bx bx-info-circle text-amber-600 text-lg'></i>
+                                    <h4 class="text-base font-semibold text-amber-800">Ubah Password</h4>
+                                    <span class="text-xs bg-amber-200 text-amber-700 px-2 py-1 rounded-full">Opsional</span>
+                                </div>
+                                <button type="button"
+                                        @click="confirmQuickReset(@js($user->name), @js($user->email))"
+                                        class="inline-flex items-center justify-center px-3.5 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-sm">
+                                    <i class='bx bx-key mr-1.5 text-sm'></i>
+                                    Reset Cepat ke Email
+                                </button>
                             </div>
-                            <p class="text-sm text-amber-700 mb-4">Kosongkan field password jika tidak ingin mengubah password saat ini.</p>
+                            <p class="text-sm text-amber-700 mb-4">Kosongkan field password jika tidak ingin mengubah password saat ini. Password baru minimal 8 karakter.</p>
                             
                             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <div>
@@ -203,6 +238,7 @@
                                 <option value="dosen">Dosen</option>
                                 <option value="reviewer_equity">Reviewer Equity</option>
                                 <option value="reviewer_hibah">Reviewer Hibah Modul</option>
+                                <option value="reviewer_student_exchange">Reviewer Student Exchange</option>
                                 <option value="equity_fakultas">Equity Fakultas</option>
                                 <option value="sub_admin_equity">Sub Admin Equity</option>
                             </select>
@@ -254,7 +290,7 @@
                                                 class="block w-full px-4 py-3 rounded-xl border-2 border-gray-200 shadow-sm focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 text-base transition-all duration-200 hover:border-gray-300 appearance-none bg-white">
                                             <option value="">Pilih Fakultas</option>
                                             <template x-for="fak in fakultas" :key="fak.id">
-                                                <option :value="fak.id" x-text="fak.name"></option>
+                                                <option :value="String(fak.id)" :selected="String(fak.id) === String(selectedFakultas)" x-text="fak.name"></option>
                                             </template>
                                         </select>
                                     </div>
@@ -278,7 +314,7 @@
                                                 <option value="">Pilih Program Studi</option>
                                             </template>
                                             <template x-for="prod in prodi" :key="prod.id">
-                                                <option :value="prod.id" x-text="prod.name"></option>
+                                                <option :value="String(prod.id)" :selected="String(prod.id) === String(selectedProdi)" x-text="prod.name"></option>
                                             </template>
                                         </select>
                                         @error('prodi_id')
@@ -313,7 +349,7 @@
                                             class="block w-full px-4 py-3 rounded-xl border-2 border-gray-200 shadow-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-base transition-all duration-200 hover:border-gray-300 appearance-none bg-white">
                                         <option value="">Pilih Fakultas</option>
                                          <template x-for="fak in fakultas" :key="fak.id">
-                                            <option :value="fak.id" x-text="fak.name"></option>
+                                            <option :value="String(fak.id)" :selected="String(fak.id) === String(selectedFakultasFakultas)" x-text="fak.name"></option>
                                         </template>
                                     </select>
                                      @error('fakultas_id')
@@ -392,6 +428,9 @@
                     </div>
                 </div>
             </form>
+            <form method="POST" action="{{ route('admin_equity.manageuser.reset-password', $user->id) }}" x-ref="quickResetForm" class="hidden">
+                @csrf
+            </form>
         </div>
     </div>
 </div>
@@ -409,16 +448,40 @@ document.addEventListener('alpine:init', () => {
         
         init() {
             this.$watch('selectedFakultas', (newValue, oldValue) => {
-                if (newValue !== oldValue) {
+                if (String(newValue) !== String(oldValue)) {
                     this.selectedProdi = '';
-                    if(this.selectedRole === 'dosen') {
+                    if (this.selectedRole === 'dosen') {
                         this.fetchProdi();
                     }
                 }
             });
-            if (this.selectedRole === 'dosen' && this.selectedFakultas) {
+            if (this.selectedRole === 'dosen' && this.selectedFakultas && this.prodi.length === 0) {
                 this.fetchProdi();
             }
+        },
+
+        confirmQuickReset(userName, userEmail) {
+            const esc = (str) => String(str ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            Swal.fire({
+                title: 'Reset Password?',
+                html: `Password untuk <strong>${esc(userName)}</strong> akan direset menjadi alamat emailnya:<br><code class="px-2 py-1 bg-gray-100 rounded text-indigo-700 font-semibold mt-2 inline-block">${esc(userEmail)}</code>`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#4f46e5',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Reset Password!',
+                cancelButtonText: 'Batal',
+                background: '#ffffff',
+                customClass: {
+                    popup: 'rounded-xl',
+                    confirmButton: 'rounded-lg px-4 py-2',
+                    cancelButton: 'rounded-lg px-4 py-2'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    this.$refs.quickResetForm.submit();
+                }
+            });
         },
 
         fetchProdi() {
@@ -431,9 +494,10 @@ document.addEventListener('alpine:init', () => {
                 .then(response => response.json())
                 .then(data => {
                     this.prodi = data;
-                    // Make sure the initial prodi is still selected after fetching
                     this.$nextTick(() => {
-                        this.selectedProdi = initialData.initial.prodi_id || '';
+                        if (!this.selectedProdi && String(this.selectedFakultas) === String(initialData.initial.fakultas_id_dosen)) {
+                            this.selectedProdi = String(initialData.initial.prodi_id || '');
+                        }
                     });
                     this.loadingProdi = false;
                 })

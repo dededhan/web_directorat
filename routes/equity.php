@@ -137,6 +137,8 @@ Route::prefix('admin_equity')->name('admin_equity.')->middleware(['auth', 'role:
 
     Route::resource('manageuser', AdminEquityUserController::class)
         ->parameters(['manageuser' => 'user']);
+    Route::post('manageuser/{user}/reset-password', [AdminEquityUserController::class, 'resetPassword'])
+        ->name('manageuser.reset-password');
 
     Route::resource('manageprodi', AdminEquityProdiController::class)
         ->parameters(['manageprodi' => 'prodi'])

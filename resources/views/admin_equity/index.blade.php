@@ -26,10 +26,7 @@
 
                 // Fungsi yang dipanggil saat halaman dimuat
                 init() {
-                    const successMessage = document.body.dataset.success;
-                    const errorMessage = document.body.dataset.error;
-                    if (successMessage) Swal.fire({ title: 'Berhasil!', text: successMessage, icon: 'success', timer: 3000, showConfirmButton: false });
-                    if (errorMessage) Swal.fire({ title: 'Gagal!', text: errorMessage, icon: 'error' });
+                    // Flash alerts are handled globally on DOMContentLoaded
                 },
 
                 // Fungsi untuk konfirmasi form create
@@ -133,6 +130,18 @@
         </div>
     </div>
     @stack('scripts')
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const successMessage = document.body.dataset.success;
+            const errorMessage = document.body.dataset.error;
+            if (successMessage) {
+                Swal.fire({ title: 'Berhasil!', text: successMessage, icon: 'success', timer: 3500, showConfirmButton: false });
+            } else if (errorMessage) {
+                Swal.fire({ title: 'Gagal!', text: errorMessage, icon: 'error' });
+            }
+        });
+    </script>
     
 </body>
 </html>
