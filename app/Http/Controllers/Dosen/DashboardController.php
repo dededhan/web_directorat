@@ -7,6 +7,7 @@ use App\Models\ApcSubmission;
 use App\Models\ComdevSubmission;
 use App\Models\FeeEditorReport;
 use App\Models\FeeReviewerReport;
+use App\Models\InsentifArtikelQ1Report;
 use App\Models\HackatonSubmission;
 use App\Models\Katsinov;
 use App\Models\MatchmakingSubmission;
@@ -59,6 +60,13 @@ class DashboardController extends Controller
                 'description' => 'Lacak insentif editorial board.',
             ],
             [
+                'key' => 'insentif_artikel_q1',
+                'label' => 'Insentif Artikel Q1',
+                'icon' => 'bxs-book-bookmark',
+                'route' => route('subdirektorat-inovasi.dosen.insentif_artikel_q1.manajemen'),
+                'description' => 'Usulan insentif artikel jurnal bereputasi Q1.',
+            ],
+            [
                 'key' => 'presenting',
                 'label' => 'Bantuan Presentasi',
                 'icon' => 'bxs-slideshow',
@@ -87,6 +95,7 @@ class DashboardController extends Controller
             'apc' => ApcSubmission::where('user_id', $user->id)->count(),
             'fee_reviewer' => FeeReviewerReport::where('user_id', $user->id)->count(),
             'fee_editor' => FeeEditorReport::where('user_id', $user->id)->count(),
+            'insentif_artikel_q1' => InsentifArtikelQ1Report::where('user_id', $user->id)->count(),
             'presenting' => PresentingReport::where('user_id', $user->id)->count(),
             'matchmaking' => MatchmakingSubmission::where('user_id', $user->id)->count(),
             'hackaton' => HackatonSubmission::where('user_id', $user->id)->count(),
@@ -205,6 +214,22 @@ class DashboardController extends Controller
                     ->map(fn (FeeEditorReport $report) => $this->makeTimelineItem(
                         $card,
                         $report->nama_jurnal ?: 'Laporan Editor',
+                        $report->status,
+                        $report->catatan_admin,
+                        $report->created_at
+                    ))
+            );
+        }
+
+        if ($card = $cardMap->get('insentif_artikel_q1')) {
+            $items = $items->merge(
+                InsentifArtikelQ1Report::where('user_id', $userId)
+                    ->latest()
+                    ->limit(5)
+                    ->get()
+                    ->map(fn (InsentifArtikelQ1Report $report) => $this->makeTimelineItem(
+                        $card,
+                        $report->judul_artikel ?: 'Usulan Insentif Artikel Q1',
                         $report->status,
                         $report->catatan_admin,
                         $report->created_at

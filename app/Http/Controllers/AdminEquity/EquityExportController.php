@@ -8,6 +8,7 @@ use App\Models\ApcSubmission;
 use App\Models\MatchmakingSubmission;
 use App\Models\FeeReviewerReport;
 use App\Models\FeeEditorReport;
+use App\Models\InsentifArtikelQ1Report;
 use App\Models\PresentingReport;
 use App\Models\VisitingProfessorSubmission;
 use App\Models\JointSupervisionSubmission;
@@ -183,6 +184,66 @@ class EquityExportController extends Controller
                     $report->judul_artikel ?? '-',
                     $report->nama_jurnal ?? '-',
                     $report->tanggal_review ? date('d/m/Y', strtotime($report->tanggal_review)) : '-',
+                    ucfirst($report->status ?? '-'),
+                    $report->catatan_admin ?? '-'
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Export Insentif Artikel Q1 reports
+     */
+    public function exportInsentifArtikelQ1()
+    {
+        $reports = InsentifArtikelQ1Report::with([
+            'user.profile.prodi.fakultas',
+            'user.profile.fakultas',
+            'session'
+        ])->get();
+
+        $fileName = 'insentif_artikel_q1_' . date('Y-m-d_His') . '.csv';
+
+        return $this->generateCsvResponse($reports, $fileName, function ($file) use ($reports) {
+            fputcsv($file, [
+                'No',
+                'Sesi',
+                'Nama Pengusul',
+                'NIDN/NUPTK/NIDK',
+                'Fakultas',
+                'Judul Artikel',
+                'Nama Jurnal Q1',
+                'Jenis Artikel',
+                'Tanggal Terbit',
+                'SDGs',
+                'Sebagai Luaran',
+                'Tahun Luaran',
+                'URL Artikel',
+                'URL ID Scopus',
+                'Status',
+                'Catatan Admin'
+            ]);
+
+            foreach ($reports as $index => $report) {
+                $fakultasName = $report->user?->profile?->fakultas?->name
+                    ?? $report->user?->profile?->prodi?->fakultas?->name
+                    ?? '-';
+
+                fputcsv($file, [
+                    $index + 1,
+                    $report->session->nama_sesi ?? '-',
+                    $report->user->name ?? '-',
+                    $report->user?->profile?->identifier_number ?? '-',
+                    $fakultasName,
+                    $report->judul_artikel ?? '-',
+                    $report->nama_jurnal ?? '-',
+                    $report->jenis_artikel_label ?? '-',
+                    $report->tanggal_terbit ? $report->tanggal_terbit->format('d/m/Y') : '-',
+                    is_array($report->sdgs) ? implode('; ', $report->sdgs) : '-',
+                    $report->sebagai_luaran_display ?? '-',
+                    $report->sebagai_luaran_tahun ?? '-',
+                    $report->url_artikel ?? '-',
+                    $report->url_id_scopus ?? '-',
                     ucfirst($report->status ?? '-'),
                     $report->catatan_admin ?? '-'
                 ]);

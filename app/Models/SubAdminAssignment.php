@@ -38,6 +38,7 @@ class SubAdminAssignment extends Model
             'apc' => 'Article Processing Cost',
             'fee_reviewer' => 'Insentif Reviewer',
             'fee_editor' => 'Insentif Editor',
+            'insentif_artikel_q1' => 'Insentif Artikel Q1',
             'presenting' => 'Bantuan Presentasi',
             'matchresearch' => 'Matchmaking Riset',
             'visiting_professors' => 'Visiting Professor',

@@ -213,6 +213,15 @@
                 </a>
                 @endif
 
+                @if(isset($hasAccessTo['insentif_artikel_q1']) && $hasAccessTo['insentif_artikel_q1'])
+                <a href="{{ route('admin_equity.insentif_artikel_q1.index') }}"
+                   class="flex items-center space-x-4 rounded-lg p-3 transition-colors duration-200 {{ request()->routeIs('admin_equity.insentif_artikel_q1.*') ? 'bg-teal-600 font-semibold text-white shadow-md' : 'hover:bg-gray-700' }}"
+                   :class="{'justify-center': !open && !mobileOpen}">
+                    <i class='bx bxs-book-bookmark text-2xl flex-shrink-0'></i>
+                    <span x-show="open || mobileOpen" class="font-medium">Insentif Artikel Q1</span>
+                </a>
+                @endif
+
                 @if(isset($hasAccessTo['presenting']) && $hasAccessTo['presenting'])
                 <a href="{{ route('admin_equity.presenting.index') }}"
                    class="flex items-center space-x-4 rounded-lg p-3 transition-colors duration-200 {{ request()->routeIs('admin_equity.presenting.*') ? 'bg-teal-600 font-semibold text-white shadow-md' : 'hover:bg-gray-700' }}"
