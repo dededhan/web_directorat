@@ -227,6 +227,23 @@ Route::prefix('admin_equity')->name('admin_equity.')->middleware(['auth', 'role:
         Route::post('/{report}/status', [App\Http\Controllers\AdminEquity\FeeEditorReportAdminController::class, 'updateStatus'])->name('updateStatus');
     });
 
+    // Insentif Artikel Q1
+    Route::prefix('insentif-artikel-q1')->name('insentif_artikel_q1.')->group(function () {
+        Route::get('/', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'index'])->name('index');
+        Route::get('/create', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'store'])->name('store');
+        Route::get('/export', [EquityExportController::class, 'exportInsentifArtikelQ1'])->name('export');
+        Route::get('/{id}', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'show'])->name('show');
+        Route::get('/{id}/edit', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'update'])->name('update');
+        Route::delete('/{id}', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1SessionController::class, 'destroy'])->name('destroy');
+    });
+
+    Route::prefix('insentif-artikel-q1-report')->name('insentif_artikel_q1.report.')->group(function () {
+        Route::get('/{report}', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1ReportAdminController::class, 'show'])->name('show');
+        Route::post('/{report}/status', [App\Http\Controllers\AdminEquity\InsentifArtikelQ1ReportAdminController::class, 'updateStatus'])->name('updateStatus');
+    });
+
     // Presenting
     Route::prefix('presenting')->name('presenting.')->group(function () {
         Route::get('/', [App\Http\Controllers\AdminEquity\PresentingSessionController::class, 'index'])->name('index');
@@ -539,6 +556,21 @@ Route::prefix('subdirektorat-inovasi')->name('subdirektorat-inovasi.')
                     Route::get('/report/{report}/edit', [\App\Http\Controllers\Dosen\FeeEditorReportController::class, 'edit'])->name('edit');
                     Route::put('/report/{report}', [\App\Http\Controllers\Dosen\FeeEditorReportController::class, 'update'])->name('update');
                     Route::delete('/report/{report}', [\App\Http\Controllers\Dosen\FeeEditorReportController::class, 'destroy'])->name('destroy');
+                });
+
+                // Insentif Artikel Q1
+                Route::prefix('insentif-artikel-q1')->name('insentif_artikel_q1.')->group(function () {
+                    Route::get('/list-sesi', [\App\Http\Controllers\Dosen\InsentifArtikelQ1DosenController::class, 'listSessions'])->name('list-sesi');
+                    Route::get('/manajemen', [\App\Http\Controllers\Dosen\InsentifArtikelQ1DosenController::class, 'manageReports'])->name('manajemen');
+
+                    Route::get('/{sessionId}/form', [\App\Http\Controllers\Dosen\InsentifArtikelQ1DosenController::class, 'createReportForm'])->name('form');
+                    Route::post('/{sessionId}/store', [\App\Http\Controllers\Dosen\InsentifArtikelQ1ReportController::class, 'store'])->name('store');
+
+                    Route::get('/report/{report}/details', [\App\Http\Controllers\Dosen\InsentifArtikelQ1DosenController::class, 'showDetails'])->name('details');
+
+                    Route::get('/report/{report}/edit', [\App\Http\Controllers\Dosen\InsentifArtikelQ1ReportController::class, 'edit'])->name('edit');
+                    Route::put('/report/{report}', [\App\Http\Controllers\Dosen\InsentifArtikelQ1ReportController::class, 'update'])->name('update');
+                    Route::delete('/report/{report}', [\App\Http\Controllers\Dosen\InsentifArtikelQ1ReportController::class, 'destroy'])->name('destroy');
                 });
 
                 // Presenting
