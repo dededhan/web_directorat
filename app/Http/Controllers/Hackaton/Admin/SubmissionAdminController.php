@@ -953,8 +953,12 @@ class SubmissionAdminController extends Controller
     /**
      * Build score ranking dataset for a session scoped to a selected HackatonTahap.
      */
-    protected function buildScoreBoardData(HackatonSession $session, ?int $tahapId = null): array
-    {
+    protected function buildScoreBoardData(
+        HackatonSession $session,
+        ?int $tahapId = null,
+        ?string $kategori = null,
+        ?string $status = null
+    ): array {
         $session->load(['tahap.substantifKriterias.items', 'tahap.adminChecklistItems']);
         $tahapList = $session->tahap;
         $selectedTahap = $tahapId
@@ -964,16 +968,35 @@ class SubmissionAdminController extends Controller
         $kriterias = $selectedTahap?->substantifKriterias ?? collect();
         $rubricService = app(HackatonRubricService::class);
 
-        $submissions = HackatonSubmission::with([
-            'user',
+        $submissionsQuery = HackatonSubmission::with([
+            'user.profile',
             'identitas',
+            'members.user.profile',
             'reviewerAssignments.reviewer',
             'adminReviews.reviewer',
             'substantifReviews.scores',
             'substantifReviews.reviewer',
         ])
-            ->where('hackaton_session_id', $session->id)
-            ->get();
+            ->where('hackaton_session_id', $session->id);
+
+        if (filled($kategori)) {
+            $submissionsQuery->where(function ($q) use ($kategori) {
+                if ($kategori === 'd-farm') {
+                    $q->where('kategori', 'd-farm')
+                        ->orWhere('tema', 'like', '%D-FARM%');
+                } else {
+                    $q->whereIn('kategori', ['d-tech', 'd-marc'])
+                        ->orWhere('tema', 'like', '%D-MARC%')
+                        ->orWhere('tema', 'like', '%D-TECH%');
+                }
+            });
+        }
+
+        if (filled($status)) {
+            $submissionsQuery->where('status', $status);
+        }
+
+        $submissions = $submissionsQuery->get();
 
         $scoreMap = [];
         foreach ($submissions as $sub) {
@@ -1009,13 +1032,18 @@ class SubmissionAdminController extends Controller
                 ];
             }
 
+            $subRevsByReviewer = $subRevs->keyBy('reviewer_id');
+
             $substantifData = null;
             if ($subRevs->isNotEmpty()) {
-                $summaries = $subRevs->map(function ($sRev) use ($rubricService, $kriterias) {
+                $summaryByReviewerId = [];
+                $summaries = $subRevs->map(function ($sRev) use ($rubricService, $kriterias, &$summaryByReviewerId) {
                     $scoresByItem = $sRev->scores
                         ->pluck('nilai', 'hackaton_substantif_item_id')
                         ->all();
-                    return $rubricService->calculateSubstantifSummary($kriterias, $scoresByItem);
+                    $summary = $rubricService->calculateSubstantifSummary($kriterias, $scoresByItem);
+                    $summaryByReviewerId[$sRev->reviewer_id] = $summary;
+                    return $summary;
                 });
 
                 $avgPerKriteria = [];
@@ -1026,20 +1054,54 @@ class SubmissionAdminController extends Controller
                     ];
                 }
 
+                $reviewerRows = [];
+                $seenReviewerIds = [];
+                foreach ($subAssigns as $assign) {
+                    $uid = $assign->user_id;
+                    $seenReviewerIds[] = $uid;
+                    $summary = $summaryByReviewerId[$uid] ?? null;
+                    $reviewerRows[] = [
+                        'reviewer_id'       => $uid,
+                        'reviewer_name'     => $assign->reviewer->name ?? '-',
+                        'status'            => $summary ? 'reviewed' : ($assign->hasConflict() ? 'conflict' : 'pending'),
+                        'per_kriteria'      => $summary['per_kriteria'] ?? null,
+                        'total_nilai'       => $summary['total_nilai'] ?? null,
+                        'rata_rata_skala_4' => $summary['rata_rata_skala_4'] ?? null,
+                    ];
+                }
+                foreach ($subRevs as $sRev) {
+                    $uid = $sRev->reviewer_id;
+                    if (in_array($uid, $seenReviewerIds, true)) {
+                        continue;
+                    }
+                    $summary = $summaryByReviewerId[$uid] ?? null;
+                    $reviewerRows[] = [
+                        'reviewer_id'       => $uid,
+                        'reviewer_name'     => $sRev->reviewer->name ?? '-',
+                        'status'            => 'reviewed',
+                        'per_kriteria'      => $summary['per_kriteria'] ?? null,
+                        'total_nilai'       => $summary['total_nilai'] ?? null,
+                        'rata_rata_skala_4' => $summary['rata_rata_skala_4'] ?? null,
+                    ];
+                }
+
                 $substantifData = [
                     'reviewer_count'    => $subRevs->count(),
                     'per_kriteria'      => $avgPerKriteria,
                     'total_nilai'       => round((float) $summaries->avg('total_nilai'), 2),
                     'rata_rata_skala_4' => round((float) $summaries->avg('rata_rata_skala_4'), 2),
+                    'reviewer_rows'     => $reviewerRows,
                 ];
             }
 
             $scoreMap[$sub->id] = [
-                'admin'         => $adminData,
-                'substantif'    => $substantifData,
-                'total'         => $substantifData['total_nilai'] ?? null,
-                'admin_assigns' => $adminAssigns,
-                'sub_assigns'   => $subAssigns,
+                'admin'                     => $adminData,
+                'substantif'                => $substantifData,
+                'total'                     => $substantifData['total_nilai'] ?? null,
+                'admin_assigns'             => $adminAssigns,
+                'sub_assigns'               => $subAssigns,
+                'admin_reviews_by_reviewer' => $adminRevs->keyBy('reviewer_id'),
+                'sub_reviews_by_reviewer'   => $subRevsByReviewer,
             ];
         }
 
@@ -1062,8 +1124,27 @@ class SubmissionAdminController extends Controller
      */
     public function scores(Request $request, HackatonSession $session)
     {
-        $tahapId = $request->filled('tahap_id') ? (int) $request->tahap_id : null;
-        [$tahapList, $selectedTahap, $kriterias, $submissions, $scoreMap] = $this->buildScoreBoardData($session, $tahapId);
+        $tahapId  = $request->filled('tahap_id') ? (int) $request->tahap_id : null;
+        $kategori = $request->filled('kategori') ? $request->string('kategori')->toString() : null;
+        $status   = $request->filled('status') ? $request->string('status')->toString() : null;
+
+        [$tahapList, $selectedTahap, $kriterias, $submissions, $scoreMap] = $this->buildScoreBoardData(
+            $session,
+            $tahapId,
+            $kategori,
+            $status
+        );
+
+        $statusOptions = collect(\App\Enums\HackatonStatusEnum::cases())
+            ->mapWithKeys(fn($s) => [$s->value => $s->label()])
+            ->all();
+
+        $dFarmCount = HackatonSubmission::where('hackaton_session_id', $session->id)
+            ->where(fn($q) => $q->where('kategori', 'd-farm')->orWhere('tema', 'like', '%D-FARM%'))
+            ->count();
+        $dMarcCount = HackatonSubmission::where('hackaton_session_id', $session->id)
+            ->where(fn($q) => $q->whereIn('kategori', ['d-tech', 'd-marc'])->orWhere('tema', 'like', '%D-TECH%')->orWhere('tema', 'like', '%D-MARC%'))
+            ->count();
 
         return view('admin_hackaton.submissions.scores', compact(
             'session',
@@ -1071,17 +1152,29 @@ class SubmissionAdminController extends Controller
             'selectedTahap',
             'kriterias',
             'submissions',
-            'scoreMap'
+            'scoreMap',
+            'statusOptions',
+            'dFarmCount',
+            'dMarcCount'
         ));
     }
 
     public function exportExcel(Request $request, HackatonSession $session)
     {
-        $tahapId = $request->filled('tahap_id') ? (int) $request->tahap_id : null;
-        [$tahapList, $selectedTahap, $kriterias, $submissions, $scoreMap] = $this->buildScoreBoardData($session, $tahapId);
+        $tahapId  = $request->filled('tahap_id') ? (int) $request->tahap_id : null;
+        $kategori = $request->filled('kategori') ? $request->string('kategori')->toString() : null;
+        $status   = $request->filled('status') ? $request->string('status')->toString() : null;
+
+        [$tahapList, $selectedTahap, $kriterias, $submissions, $scoreMap] = $this->buildScoreBoardData(
+            $session,
+            $tahapId,
+            $kategori,
+            $status
+        );
 
         $tahapSuffix = $selectedTahap ? '-Tahap-' . $selectedTahap->tahap_ke : '';
-        $fileName = 'Scores-Hackaton' . $tahapSuffix . '-' . now()->format('Ymd-His') . '.xlsx';
+        $kategoriSuffix = $kategori ? '-' . strtoupper($kategori) : '';
+        $fileName = 'Scores-Hackaton' . $tahapSuffix . $kategoriSuffix . '-' . now()->format('Ymd-His') . '.xlsx';
         return \Maatwebsite\Excel\Facades\Excel::download(
             new \App\Exports\Hackaton\ScoresExport($session, $kriterias, $submissions, $scoreMap),
             $fileName
