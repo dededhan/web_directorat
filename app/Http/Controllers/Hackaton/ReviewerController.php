@@ -344,7 +344,7 @@ class ReviewerController extends Controller
                 $submission->id,
                 is_object($submission->status) ? $submission->status->value : $submission->status,
                 is_object($submission->status) ? $submission->status->value : $submission->status,
-                "Reviewer Substantif Tahap {$tahap->tahap_ke} (" . Auth::user()->name . ') menolak penugasan karena konflik kepentingan: ' . $assignment->konflik_alasan,
+                "Reviewer Substantif Tahap {$tahap->tahap_ke} menolak penugasan karena konflik kepentingan.",
                 $userId,
                 'reviewer'
             );

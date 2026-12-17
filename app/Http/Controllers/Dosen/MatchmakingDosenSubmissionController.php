@@ -27,12 +27,12 @@ class MatchmakingDosenSubmissionController extends Controller
             'members' => 'required|array|min:1',
             'members.*.type' => 'required|in:unj,international',
         ], [
-            'proposal_file.required' => 'File proposal wajib diunggah.',
-            'proposal_file.mimes' => 'File proposal harus berformat PDF.',
-            'proposal_file.max' => 'Ukuran file proposal maksimal 10MB.',
-            'rab_file.required' => 'File RAB wajib diunggah.',
-            'rab_file.mimes' => 'File RAB harus berformat PDF atau Excel (.xlsx, .xls).',
-            'rab_file.max' => 'Ukuran file RAB maksimal 10MB.',
+            'proposal_file.required' => 'File Dokumen KAK wajib diunggah.',
+            'proposal_file.mimes' => 'File Dokumen KAK harus berformat PDF.',
+            'proposal_file.max' => 'Ukuran file Dokumen KAK maksimal 10MB.',
+            'rab_file.required' => 'File Surat Pernyataan Bersedia Memenuhi Luaran Wajib wajib diunggah.',
+            'rab_file.mimes' => 'File Surat Pernyataan harus berformat PDF atau Excel (.xlsx, .xls).',
+            'rab_file.max' => 'Ukuran file Surat Pernyataan maksimal 10MB.',
         ]);
 
         $session = MatchmakingSession::findOrFail($sessionId);
@@ -120,10 +120,10 @@ class MatchmakingDosenSubmissionController extends Controller
             'members' => 'required|array|min:1',
             'members.*.type' => 'required|in:unj,international',
         ], [
-            'proposal_file.mimes' => 'File proposal harus berformat PDF.',
-            'proposal_file.max' => 'Ukuran file proposal maksimal 10MB.',
-            'rab_file.mimes' => 'File RAB harus berformat PDF atau Excel (.xlsx, .xls).',
-            'rab_file.max' => 'Ukuran file RAB maksimal 10MB.',
+            'proposal_file.mimes' => 'File Dokumen KAK harus berformat PDF.',
+            'proposal_file.max' => 'Ukuran file Dokumen KAK maksimal 10MB.',
+            'rab_file.mimes' => 'File Surat Pernyataan harus berformat PDF atau Excel (.xlsx, .xls).',
+            'rab_file.max' => 'Ukuran file Surat Pernyataan maksimal 10MB.',
         ]);
         
         DB::beginTransaction();

@@ -727,20 +727,13 @@ class SubmissionAdminController extends Controller
         }
 
         if ($adminChanged || $subChanged) {
-            $adminNames = $newAdminIds->isNotEmpty()
-                ? User::whereIn('id', $newAdminIds)->pluck('name')->join(', ')
-                : 'Belum ditugaskan';
-            $subNames = $newSubIds->isNotEmpty()
-                ? User::whereIn('id', $newSubIds)->pluck('name')->join(', ')
-                : 'Belum ditugaskan';
-
             HackatonStatusLog::logSubmissionStatus(
                 $submission->id,
                 is_object($submission->status) ? $submission->status->value : $submission->status,
                 ($newAdminIds->isNotEmpty() || $newSubIds->isNotEmpty())
                     ? 'sedang_direview'
                     : (is_object($submission->status) ? $submission->status->value : $submission->status),
-                "Penugasan reviewer Tahap {$tahap->tahap_ke} ({$tahap->nama_tahap}) diperbarui oleh admin (Administratif: {$adminNames}; Substantif: {$subNames})",
+                "Penugasan reviewer Tahap {$tahap->tahap_ke} ({$tahap->nama_tahap}) diperbarui oleh admin (Administratif: {$newAdminIds->count()} reviewer; Substantif: {$newSubIds->count()} reviewer)",
                 Auth::id(),
                 'admin'
             );

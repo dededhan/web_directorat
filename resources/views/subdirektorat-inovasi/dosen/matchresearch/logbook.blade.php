@@ -57,14 +57,14 @@
                             <dd class="text-gray-600 mt-1">
                                 <ul class="space-y-1">
                                     @if($submission->proposal_path)
-                                        <li><a href="{{ Storage::url($submission->proposal_path) }}" target="_blank" class="text-teal-600 hover:underline inline-flex items-center"><i class='bx bx-download mr-1'></i>Unduh Proposal Pengajuan</a></li>
+                                        <li><a href="{{ Storage::url($submission->proposal_path) }}" target="_blank" class="text-teal-600 hover:underline inline-flex items-center"><i class='bx bx-download mr-1'></i>Unduh Dokumen KAK</a></li>
                                     @else
-                                        <li class="text-gray-400 italic">Proposal belum diunggah</li>
+                                        <li class="text-gray-400 italic">Dokumen KAK belum diunggah</li>
                                     @endif
                                     @if($submission->rab_path)
-                                        <li><a href="{{ Storage::url($submission->rab_path) }}" target="_blank" class="text-teal-600 hover:underline inline-flex items-center"><i class='bx bx-download mr-1'></i>Unduh RAB</a></li>
+                                        <li><a href="{{ Storage::url($submission->rab_path) }}" target="_blank" class="text-teal-600 hover:underline inline-flex items-center"><i class='bx bx-download mr-1'></i>Unduh Surat Pernyataan Bersedia Memenuhi Luaran Wajib</a></li>
                                     @else
-                                        <li class="text-gray-400 italic">RAB belum diunggah</li>
+                                        <li class="text-gray-400 italic">Surat Pernyataan belum diunggah</li>
                                     @endif
                                 </ul>
                             </dd>

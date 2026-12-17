@@ -204,6 +204,7 @@ class PengusulController extends Controller
             'reviewers',
             'reviews.reviewer',
             'reviews.tahap',
+            'substantifReviews' => fn($q) => $q->orderBy('id'),
             'statusLogs.tahap',
             'statusLogs.causer',
         ]);
@@ -293,13 +294,28 @@ class PengusulController extends Controller
             'ketua_ttd_nip' => $defaultKetuaNik,
         ];
 
+        $substantifNotesByTahap = $submission->substantifReviews
+            ->filter(fn($rev) => filled($rev->catatan_akhir))
+            ->groupBy('hackaton_tahap_id')
+            ->map(function ($reviews) {
+                return $reviews->values()->map(function ($rev, $idx) {
+                    return [
+                        'label'         => 'Reviewer ' . ($idx + 1),
+                        'catatan_akhir' => trim((string) $rev->catatan_akhir),
+                        'updated_at'    => $rev->updated_at?->format('d M Y, H:i'),
+                    ];
+                })->all();
+            })
+            ->all();
+
         return view('subdirektorat-inovasi.hackaton.pengusul.submissions.show', compact(
             'submission',
             'hasReviewer',
             'lembarPengesahanInitial',
             'completedTahap',
             'totalTahap',
-            'tahapCompletionPercentage'
+            'tahapCompletionPercentage',
+            'substantifNotesByTahap'
         ));
     }
 
@@ -1143,6 +1159,7 @@ class PengusulController extends Controller
             'reviewers',
             'reviews.reviewer',
             'reviews.tahap',
+            'substantifReviews' => fn($q) => $q->orderBy('id'),
             'statusLogs.tahap',
             'statusLogs.causer',
         ]);

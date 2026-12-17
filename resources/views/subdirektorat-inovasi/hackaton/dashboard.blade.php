@@ -457,13 +457,13 @@
                         <div class="py-4 flex items-start gap-4">
                             <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
                             <div class="space-y-1 flex-1">
-                                <p class="font-bold text-gray-900 text-sm">{{ $log->keterangan }}</p>
+                                <p class="font-bold text-gray-900 text-sm">{{ $log->getParticipantKeterangan() }}</p>
                                 <p class="text-gray-500">
                                     Proposal: <strong>{{ $log->submission->identitas?->nama_produk ?? $log->submission->session->nama_sesi }}</strong>
                                     @if ($log->tahap) • Tahap: {{ $log->tahap->nama_tahap }} @endif
                                 </p>
                                 <p class="text-gray-400 text-[11px]">
-                                    {{ $log->created_at->format('d M Y, H:i') }} • Oleh: {{ $log->causer->name ?? 'Sistem' }}
+                                    {{ $log->created_at->format('d M Y, H:i') }} • Oleh: {{ $log->getParticipantCauserLabel() }}
                                 </p>
                             </div>
                         </div>

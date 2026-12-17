@@ -303,6 +303,32 @@
                             </div>
                         @endif
 
+                        @php
+                            $tahapSubstantifNotes = $substantifNotesByTahap[$st->hackaton_tahap_id] ?? [];
+                        @endphp
+                        @if (!empty($tahapSubstantifNotes))
+                            <div class="p-4 bg-indigo-50 rounded-xl border border-indigo-200 text-xs text-indigo-950 space-y-2.5">
+                                <p class="font-bold flex items-center gap-1.5 text-indigo-900">
+                                    <i class="fas fa-comments text-indigo-600"></i> Ulasan Akhir Reviewer Substantif:
+                                </p>
+                                <div class="space-y-2">
+                                    @foreach ($tahapSubstantifNotes as $sNote)
+                                        <div class="bg-white rounded-lg border border-indigo-100 p-3 space-y-1">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
+                                                    <i class="fas fa-user-secret mr-1"></i> {{ $sNote['label'] }}
+                                                </span>
+                                                @if (!empty($sNote['updated_at']))
+                                                    <span class="text-[10px] text-gray-400">{{ $sNote['updated_at'] }}</span>
+                                                @endif
+                                            </div>
+                                            <p class="text-gray-800 whitespace-pre-line leading-relaxed">{{ $sNote['catatan_akhir'] }}</p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
                         {{-- Action Button --}}
                         <div class="pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div class="flex items-center gap-2 flex-wrap">
@@ -356,9 +382,9 @@
                         <div class="py-3 flex items-start gap-3">
                             <span class="w-2 h-2 rounded-full bg-amber-500 mt-1.5 shrink-0"></span>
                             <div class="space-y-0.5 flex-1">
-                                <p class="font-bold text-gray-900">{{ $log->keterangan }}</p>
+                                <p class="font-bold text-gray-900">{{ $log->getParticipantKeterangan() }}</p>
                                 <p class="text-gray-400 text-[11px]">
-                                    {{ $log->created_at->format('d M Y, H:i') }} • Oleh: {{ $log->causer->name ?? 'Sistem' }} ({{ ucfirst($log->causer_role ?? 'user') }})
+                                    {{ $log->created_at->format('d M Y, H:i') }} • Oleh: {{ $log->getParticipantCauserLabel() }} ({{ ucfirst($log->causer_role ?? 'user') }})
                                 </p>
                             </div>
                         </div>

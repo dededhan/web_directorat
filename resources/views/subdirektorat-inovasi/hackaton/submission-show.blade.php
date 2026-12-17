@@ -383,7 +383,7 @@
                                                         T{{ $log->tahap->tahap_ke }}
                                                     </span>
                                                 @endif
-                                                {{ $log->keterangan ?? $log->getStatusLabel($log->status_ke) }}
+                                                {{ $log->getParticipantKeterangan() ?? $log->getStatusLabel($log->status_ke) }}
                                             </p>
                                             <div class="flex items-center gap-1.5 mt-1">
                                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-700">

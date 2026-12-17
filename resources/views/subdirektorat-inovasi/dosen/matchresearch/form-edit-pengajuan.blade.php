@@ -107,12 +107,12 @@
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                                {{-- Upload Proposal --}}
+                                {{-- Upload Dokumen KAK --}}
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-3">
                                         <div class="flex items-center space-x-2">
                                             <i class='bx bxs-file-pdf text-base text-teal-500'></i>
-                                            <span>Upload Proposal (Opsional: ganti file)</span>
+                                            <span>Upload Dokumen KAK (Opsional: ganti file)</span>
                                         </div>
                                     </label>
                                     <div class="p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-400 transition-colors" x-data="{ fileName: '{{ $submission->proposal_path ? basename($submission->proposal_path) : '' }}' }">
@@ -120,7 +120,7 @@
                                             <label for="proposal_file" class="flex flex-col items-center justify-center w-full h-32 rounded-lg cursor-pointer bg-gray-100 hover:bg-gray-200 transition-colors">
                                                 <div class="flex flex-col items-center justify-center pt-5 pb-6" x-show="!fileName">
                                                     <i class='bx bxs-cloud-upload text-4xl text-gray-400'></i>
-                                                    <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Klik untuk mengunggah Proposal</span></p>
+                                                    <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Klik untuk mengunggah Dokumen KAK</span></p>
                                                     <p class="text-xs text-gray-500">PDF (MAX. 10MB)</p>
                                                 </div>
                                                 <div class="flex flex-col items-center justify-center text-center p-4" x-show="fileName">
@@ -134,7 +134,7 @@
                                         @if($submission->proposal_path)
                                             <div class="text-center mt-2">
                                                 <a href="{{ Storage::url($submission->proposal_path) }}" target="_blank" class="text-xs font-medium text-teal-600 hover:underline inline-flex items-center">
-                                                    <i class='bx bx-link-external mr-1'></i> Lihat file proposal yang sudah diunggah
+                                                    <i class='bx bx-link-external mr-1'></i> Lihat Dokumen KAK yang sudah diunggah
                                                 </a>
                                             </div>
                                         @endif
@@ -147,12 +147,12 @@
                                     @enderror
                                 </div>
 
-                                {{-- Upload RAB --}}
+                                {{-- Upload Surat Pernyataan Bersedia Memenuhi Luaran Wajib --}}
                                 <div>
                                     <label class="block text-sm font-bold text-gray-700 mb-3">
                                         <div class="flex items-center space-x-2">
                                             <i class='bx bx-spreadsheet text-base text-teal-500'></i>
-                                            <span>Upload RAB (Opsional: ganti file)</span>
+                                            <span>Upload Surat Pernyataan Bersedia Memenuhi Luaran Wajib (Opsional: ganti file)</span>
                                         </div>
                                     </label>
                                     <div class="p-4 bg-gray-50 rounded-xl border-2 border-dashed border-gray-300 hover:border-teal-400 transition-colors" x-data="{ fileName: '{{ $submission->rab_path ? basename($submission->rab_path) : '' }}' }">
@@ -160,7 +160,7 @@
                                             <label for="rab_file" class="flex flex-col items-center justify-center w-full h-32 rounded-lg cursor-pointer bg-gray-100 hover:bg-gray-200 transition-colors">
                                                 <div class="flex flex-col items-center justify-center pt-5 pb-6" x-show="!fileName">
                                                     <i class='bx bxs-cloud-upload text-4xl text-gray-400'></i>
-                                                    <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Klik untuk mengunggah RAB</span></p>
+                                                    <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Klik untuk mengunggah Surat Pernyataan</span></p>
                                                     <p class="text-xs text-gray-500">PDF, XLSX, XLS (MAX. 10MB)</p>
                                                 </div>
                                                 <div class="flex flex-col items-center justify-center text-center p-4" x-show="fileName">
@@ -174,7 +174,7 @@
                                         @if($submission->rab_path)
                                             <div class="text-center mt-2">
                                                 <a href="{{ Storage::url($submission->rab_path) }}" target="_blank" class="text-xs font-medium text-teal-600 hover:underline inline-flex items-center">
-                                                    <i class='bx bx-link-external mr-1'></i> Lihat file RAB yang sudah diunggah
+                                                    <i class='bx bx-link-external mr-1'></i> Lihat Surat Pernyataan yang sudah diunggah
                                                 </a>
                                             </div>
                                         @endif

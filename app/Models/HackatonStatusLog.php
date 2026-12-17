@@ -118,4 +118,47 @@ class HackatonStatusLog extends Model
             default                    => 'gray',
         };
     }
+
+    /**
+     * Sanitize log keterangan for participants so reviewer names are never exposed.
+     */
+    public function getParticipantKeterangan(): ?string
+    {
+        if (!$this->keterangan) {
+            return null;
+        }
+
+        $text = $this->keterangan;
+
+        // Mask "(Administratif: <names>; Substantif: <names>)" in assignment logs
+        $text = preg_replace(
+            '/\(Administratif:[^;]*;\s*Substantif:[^)]*\)/u',
+            '(Administratif & Substantif)',
+            $text
+        );
+
+        // Mask "(<reviewer name>)" in conflict-rejection logs
+        $text = preg_replace(
+            '/^(Reviewer Substantif Tahap \d+)\s*\([^)]+\)\s*(menolak penugasan karena konflik kepentingan).*$/u',
+            '$1 $2.',
+            $text
+        );
+
+        return $text;
+    }
+
+    /**
+     * Return causer display name for participants without exposing reviewer accounts.
+     */
+    public function getParticipantCauserLabel(): string
+    {
+        $causerRole = (string) ($this->causer_role ?? '');
+        $userRole = (string) ($this->causer?->role ?? '');
+
+        if ($causerRole === 'reviewer' || str_contains($userRole, 'reviewer')) {
+            return 'Reviewer';
+        }
+
+        return $this->causer->name ?? 'Sistem';
+    }
 }
