@@ -450,7 +450,7 @@
                         <td>{{ $inovasi->title ?: '-' }}</td>
                     </tr>
                     <tr>
-                        <th>Pendahuluan</th>
+                        <th>Ringkasan</th>
                         <td class="pre-line">{{ $inovasi->introduction ?: '-' }}</td>
                     </tr>
                     <tr>
