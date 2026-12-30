@@ -150,17 +150,63 @@ class DosenKatsinovController extends Controller
         }
 
         $notes = $katsinov->notes->pluck('notes', 'indicator_number')->toArray();
-        $setting = Setting::where('key', 'katsinov_threshold')->first();
-        $minPercentage = $setting ? $setting->value : 80.0;
+        $setting = Setting::first();
+        $minPercentage = $setting ? ($setting->threshold_indicator_1 ?? 80.0) : 80.0;
+
+        $thresholds = [
+            1 => $setting ? $setting->threshold_indicator_1 : 80.0,
+            2 => $setting ? $setting->threshold_indicator_2 : 80.0,
+            3 => $setting ? $setting->threshold_indicator_3 : 80.0,
+            4 => $setting ? $setting->threshold_indicator_4 : 80.0,
+            5 => $setting ? $setting->threshold_indicator_5 : 80.0,
+            6 => $setting ? $setting->threshold_indicator_6 : 80.0,
+        ];
+
+        $totalRowsPerIndicator = [1 => 22, 2 => 21, 3 => 21, 4 => 22, 5 => 24, 6 => 14];
+        $maxFilledIndicator = (int) ($katsinov->responses->max('indicator_number') ?? 0);
+        $indicatorResults = [];
+        $highestPassedIndicator = 0;
+        $stillPassing = true;
+
+        for ($i = 1; $i <= $maxFilledIndicator; $i++) {
+            $responses = $katsinov->responses->where('indicator_number', $i);
+            $totalRows = $totalRowsPerIndicator[$i] ?? 0;
+            $totalScore = (int) $responses->sum('score');
+            $maxScore = $totalRows * 5;
+            $percentage = $maxScore > 0 ? round(($totalScore / $maxScore) * 100, 1) : 0.0;
+            $threshold = (float) ($thresholds[$i] ?? 80.0);
+            $passed = $responses->isNotEmpty() && $percentage >= $threshold;
+
+            if ($stillPassing && $passed) {
+                $highestPassedIndicator = $i;
+            } else {
+                $stillPassing = false;
+            }
+
+            $indicatorResults[$i] = [
+                'indicator' => $i,
+                'percentage' => $percentage,
+                'total_score' => $totalScore,
+                'max_score' => $maxScore,
+                'answered_count' => $responses->count(),
+                'total_rows' => $totalRows,
+                'threshold' => $threshold,
+                'passed' => $passed,
+                'filled' => $responses->isNotEmpty(),
+            ];
+        }
 
         $data = [
             'katsinov' => $katsinov,
-            'indicatorOne' => $katsinov->responses()->where('indicator_number', 1)->get(),
-            'indicatorTwo' => $katsinov->responses()->where('indicator_number', 2)->get(),
-            'indicatorThree' => $katsinov->responses()->where('indicator_number', 3)->get(),
-            'indicatorFour' => $katsinov->responses()->where('indicator_number', 4)->get(),
-            'indicatorFive' => $katsinov->responses()->where('indicator_number', 5)->get(),
-            'indicatorSix' => $katsinov->responses()->where('indicator_number', 6)->get(),
+            'indicatorOne' => $katsinov->responses->where('indicator_number', 1)->values(),
+            'indicatorTwo' => $katsinov->responses->where('indicator_number', 2)->values(),
+            'indicatorThree' => $katsinov->responses->where('indicator_number', 3)->values(),
+            'indicatorFour' => $katsinov->responses->where('indicator_number', 4)->values(),
+            'indicatorFive' => $katsinov->responses->where('indicator_number', 5)->values(),
+            'indicatorSix' => $katsinov->responses->where('indicator_number', 6)->values(),
+            'indicatorResults' => $indicatorResults,
+            'maxFilledIndicator' => $maxFilledIndicator,
+            'highestPassedIndicator' => $highestPassedIndicator,
             'notes' => $notes,
             'min_percentage_js' => $minPercentage
         ];

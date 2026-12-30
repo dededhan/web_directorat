@@ -171,6 +171,77 @@
     </div>
     @endif
 
+    {{-- Capaian Form KATSINOV --}}
+    <div class="bg-white rounded-lg shadow p-8 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800">Capaian Form KATSINOV</h2>
+                <p class="text-sm text-gray-500 mt-1">Persentase capaian dari KATSINOV 1 hingga indikator terakhir yang diisi.</p>
+            </div>
+            @if($maxFilledIndicator > 0)
+                <div class="flex flex-wrap gap-2">
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
+                        Diisi s.d. KATSINOV {{ $maxFilledIndicator }}
+                    </span>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold {{ $highestPassedIndicator > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' }}">
+                        {{ $highestPassedIndicator > 0 ? 'Tercapai s.d. KATSINOV ' . $highestPassedIndicator : 'Belum ada indikator tercapai' }}
+                    </span>
+                </div>
+            @endif
+        </div>
+
+        @if(count($indicatorResults) > 0)
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                @foreach($indicatorResults as $item)
+                    @php
+                        $barWidth = min(100, max(0, $item['percentage']));
+                        $isPassed = $item['passed'];
+                        $cardBorder = $isPassed ? 'border-green-200 bg-green-50/40' : 'border-red-200 bg-red-50/40';
+                        $badgeClass = $isPassed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                        $textColor = $isPassed ? 'text-green-700' : 'text-red-700';
+                        $barColor = $isPassed ? 'bg-green-500' : 'bg-red-500';
+                    @endphp
+                    <div class="border rounded-lg p-5 {{ $cardBorder }}">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-bold text-gray-800">KATSINOV {{ $item['indicator'] }}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $badgeClass }}">
+                                @if(!$item['filled'])
+                                    Belum diisi
+                                @elseif($isPassed)
+                                    Tercapai
+                                @else
+                                    Belum Tercapai
+                                @endif
+                            </span>
+                        </div>
+
+                        <div class="flex items-baseline justify-between mb-2">
+                            <span class="text-3xl font-bold {{ $textColor }}">
+                                {{ number_format($item['percentage'], 1) }}%
+                            </span>
+                            <span class="text-xs text-gray-500">
+                                Min. {{ number_format($item['threshold'], 1) }}%
+                            </span>
+                        </div>
+
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 mb-3 overflow-hidden">
+                            <div class="h-2.5 rounded-full {{ $barColor }}" style="width: {{ $barWidth }}%"></div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs text-gray-600">
+                            <span>Skor: {{ $item['total_score'] }} / {{ $item['max_score'] }}</span>
+                            <span>Terjawab: {{ $item['answered_count'] }} / {{ $item['total_rows'] }}</span>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <div class="bg-gray-50 border border-dashed border-gray-300 rounded-lg p-6 text-center text-gray-500">
+                Belum ada penilaian KATSINOV yang diisi.
+            </div>
+        @endif
+    </div>
+
     {{-- Main Content --}}
     <div class="bg-white rounded-lg shadow p-8 mb-6">
         <h2 class="text-2xl font-bold text-gray-800 mb-6">Informasi Detail</h2>
