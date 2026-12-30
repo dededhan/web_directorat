@@ -54,27 +54,18 @@
                         <label class="block text-sm font-medium text-gray-700 mb-2">
                             Judul Inovasi <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" name="title" value="{{ $inovasi->title ?? '' }}" required
+                        <input type="text" name="title" value="{{ old('title', $prefill['title'] ?? ($inovasi->title ?? '')) }}" required
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                placeholder="Masukkan judul inovasi">
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Sub Judul <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" name="sub_title" value="{{ $inovasi->sub_title ?? '' }}" required
-                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                               placeholder="Masukkan sub judul inovasi">
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Pendahuluan <span class="text-red-500">*</span>
+                            Ringkasan <span class="text-red-500">*</span>
                         </label>
                         <textarea name="introduction" rows="5" required
                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                  placeholder="Jelaskan latar belakang dan tujuan inovasi...">{{ $inovasi->introduction ?? '' }}</textarea>
+                                  placeholder="Jelaskan latar belakang dan tujuan inovasi...">{{ old('introduction', $inovasi->introduction ?? '') }}</textarea>
                         <p class="text-sm text-gray-500 mt-1">Jelaskan latar belakang, permasalahan, dan tujuan inovasi</p>
                     </div>
                 </div>
@@ -142,21 +133,21 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Kesiapan Teknologi (TRL) <span class="text-red-500">*</span>
+                            Kesiapan Teknologi (TRL) <span class="text-gray-400 text-xs font-normal">(Opsional)</span>
                         </label>
-                        <textarea name="tech_preparation" rows="4" required
+                        <textarea name="tech_preparation" rows="4"
                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                  placeholder="Jelaskan tingkat kesiapan teknologi...">{{ $inovasi->tech_preparation ?? '' }}</textarea>
+                                  placeholder="Jelaskan tingkat kesiapan teknologi...">{{ old('tech_preparation', $inovasi->tech_preparation ?? '') }}</textarea>
                         <p class="text-sm text-gray-500 mt-1">Level 1-9, sejauh mana teknologi sudah matang?</p>
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Kesiapan Pasar (MRL) <span class="text-red-500">*</span>
+                            Kesiapan Pasar (MRL) <span class="text-gray-400 text-xs font-normal">(Opsional)</span>
                         </label>
-                        <textarea name="market_preparation" rows="4" required
+                        <textarea name="market_preparation" rows="4"
                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                  placeholder="Jelaskan tingkat kesiapan pasar...">{{ $inovasi->market_preparation ?? '' }}</textarea>
+                                  placeholder="Jelaskan tingkat kesiapan pasar...">{{ old('market_preparation', $inovasi->market_preparation ?? '') }}</textarea>
                         <p class="text-sm text-gray-500 mt-1">Apakah sudah ada pasar atau calon pengguna?</p>
                     </div>
                 </div>
@@ -177,12 +168,12 @@
                 </h2>
             </div>
             <div class="p-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
                             Nama Lengkap <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" name="name" value="{{ $inovasi->name ?? '' }}" required
+                        <input type="text" name="name" value="{{ old('name', $prefill['name'] ?? ($inovasi->name ?? '')) }}" required
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                placeholder="Nama penanggung jawab">
                     </div>
@@ -191,36 +182,18 @@
                         <label class="block text-sm font-medium text-gray-700 mb-2">
                             Email <span class="text-red-500">*</span>
                         </label>
-                        <input type="email" name="email" value="{{ $inovasi->email ?? '' }}" required
+                        <input type="email" name="email" value="{{ old('email', $prefill['email'] ?? ($inovasi->email ?? '')) }}" required
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                placeholder="email@example.com">
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Telepon <span class="text-red-500">*</span>
+                            No HP <span class="text-red-500">*</span>
                         </label>
-                        <input type="tel" name="phone" value="{{ $inovasi->phone ?? '' }}" required
+                        <input type="tel" name="mobile" value="{{ old('mobile', $prefill['mobile'] ?? ($inovasi->mobile ?? '')) }}" required
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                placeholder="08XXXXXXXXXX">
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Mobile/HP <span class="text-red-500">*</span>
-                        </label>
-                        <input type="tel" name="mobile" value="{{ $inovasi->mobile ?? '' }}" required
-                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                               placeholder="08XXXXXXXXXX">
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
-                            Fax <span class="text-red-500">*</span>
-                        </label>
-                        <input type="text" name="fax" value="{{ $inovasi->fax ?? '' }}" required
-                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                               placeholder="021-XXXXXXX">
                     </div>
                 </div>
             </div>

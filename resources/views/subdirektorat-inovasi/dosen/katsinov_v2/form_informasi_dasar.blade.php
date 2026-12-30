@@ -61,44 +61,38 @@
                     <div class="card-body">
                         <!-- Subsection a -->
                         <div class="subsection mb-4">
-                            <h5>a) Penangungjawab/ Pusat / Alamat Kontak/ Telp /Faks.
-                                <span class="fst-italic">(Person in charge / Center for / Address / Telephone / Facsimile)</span>
+                            <h5>a) Penangungjawab/ Pusat / Alamat Kontak/ Telp.
+                                <span class="fst-italic">(Person in charge / Center for / Address / Telephone)</span>
                             </h5>
                             <div class="row mb-3">
                                 <label class="col-md-3 form-label">Nama Penanggungjawab <span class="text-red-600">*</span></label>
                                 <div class="col-md-9">
-                                    <input type="text" class="form-control" name="pic" value="{{ !is_null($informasi)? $informasi->pic : '' }}" required>
+                                    <input type="text" class="form-control" name="pic" value="{{ old('pic', $prefill['pic'] ?? ($informasi->pic ?? '')) }}" required>
                                 </div>
                             </div>
                             <div class="row mb-3">
                                 <label class="col-md-3 form-label">Institusi <span class="text-red-600">*</span></label>
                                 <div class="col-md-9">
-                                    <input type="text" class="form-control" name="institution" value="{{ !is_null($informasi)? $informasi->institution : '' }}" required>
+                                    <input type="text" class="form-control" name="institution" value="{{ old('institution', $prefill['institution'] ?? ($informasi->institution ?? '')) }}" required>
                                 </div>
                             </div>
                             <div class="row mb-3">
                                 <label class="col-md-3 form-label">Alamat Kontak <span class="text-red-600">*</span></label>
                                 <div class="col-md-9">
-                                    <textarea class="form-control" rows="3" name="address" required>{{ !is_null($informasi)? $informasi->address : '' }}</textarea>
+                                    <textarea class="form-control" rows="3" name="address" required>{{ old('address', $prefill['address'] ?? ($informasi->address ?? '')) }}</textarea>
                                 </div>
                             </div>
                             <div class="row mb-3">
                                 <label class="col-md-3 form-label">Phone <span class="text-red-600">*</span></label>
                                 <div class="col-md-9">
-                                    <input type="tel" class="form-control" name="phone" value="{{ !is_null($informasi)? $informasi->phone : '' }}" required>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <label class="col-md-3 form-label">Fax.</label>
-                                <div class="col-md-9">
-                                    <input type="tel" class="form-control" name="fax" value="{{ !is_null($informasi)? $informasi->fax : '' }}">
+                                    <input type="tel" class="form-control" name="phone" value="{{ old('phone', $prefill['phone'] ?? ($informasi->phone ?? '')) }}" required>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Subsection b -->
                         <div class="subsection">
-                            <h5>b) Anggota Tim <span class="fst-italic">(Team Member)</span></h5>
+                            <h5>b) Anggota Tim <span class="fst-italic">(Team Member)</span> <span class="text-muted fw-normal" style="font-size: 0.85em;">(Opsional)</span></h5>
                             <div class="table-responsive">
                                 <table class="table table-bordered team-table">
                                     <thead class="table-primary">
@@ -147,7 +141,7 @@
                         <div class="row mb-4">
                             <label class="col-md-3 form-label">a) Judul Inovasi: <span class="text-red-600">*</span></label>
                             <div class="col-md-9">
-                                <input type="text" class="form-control" name="innovation_title" value="{{ !is_null($informasi)? $informasi->innovation_title : '' }}" required>
+                                <input type="text" class="form-control" name="innovation_title" value="{{ old('innovation_title', $prefill['innovation_title'] ?? ($informasi->innovation_title ?? '')) }}" required>
                             </div>
                         </div>
 
@@ -155,9 +149,16 @@
                         <div class="row mb-4">
                             <label class="col-md-3 form-label">b) Nama Program: <span class="text-red-600">*</span></label>
                             <div class="col-md-9">
-                                <input type="text" class="form-control" name="innovation_name" value="{{ !is_null($informasi)? $informasi->innovation_name : '' }}" required>
+                                <input type="text" class="form-control" name="innovation_name" value="{{ old('innovation_name', $prefill['innovation_name'] ?? ($informasi->innovation_name ?? '')) }}" required>
                             </div>
                         </div>
+
+                        @php
+                            $selectedType = old('innovation_type', $prefill['innovation_type'] ?? ($informasi->innovation_type ?? ''));
+                            $otherTypeValue = old('innovation_type_other', $prefill['innovation_type_other'] ?? '');
+                            $selectedField = old('innovation_field', $prefill['innovation_field'] ?? ($informasi->innovation_field ?? ''));
+                            $otherFieldValue = old('innovation_field_other', $prefill['innovation_field_other'] ?? '');
+                        @endphp
 
                         <!-- Innovation Type -->
                         <div class="row mb-4">
@@ -165,20 +166,26 @@
                             <div class="col-md-9">
                                 <div class="form-text mb-2 fst-italic">(pilih salah satu)</div>
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="innovation_type" id="produk" value="produk" @checked(!is_null($informasi) && $informasi->innovation_type == 'produk' ) required>
+                                    <input class="form-check-input" type="radio" name="innovation_type" id="produk" value="produk" @checked($selectedType == 'produk') required>
                                     <label class="form-check-label" for="produk">Produk</label>
                                 </div>
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="innovation_type" id="pasar" value="pasar" @checked(!is_null($informasi) && $informasi->innovation_type == 'pasar' ) required>
+                                    <input class="form-check-input" type="radio" name="innovation_type" id="pasar" value="pasar" @checked($selectedType == 'pasar') required>
                                     <label class="form-check-label" for="pasar">Pasar</label>
                                 </div>
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="innovation_type" id="proses" value="proses" @checked(!is_null($informasi) && $informasi->innovation_type == 'proses' ) required>
+                                    <input class="form-check-input" type="radio" name="innovation_type" id="proses" value="proses" @checked($selectedType == 'proses') required>
                                     <label class="form-check-label" for="proses">Proses</label>
                                 </div>
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="innovation_type" id="lainnya" value="lainnya" @checked(!is_null($informasi) && $informasi->innovation_type == 'lainnya' ) required>
+                                    <input class="form-check-input" type="radio" name="innovation_type" id="lainnya" value="lainnya" @checked($selectedType == 'lainnya') required>
                                     <label class="form-check-label" for="lainnya">Lainnya</label>
+                                </div>
+                                <div id="innovation-type-other-wrapper" class="mt-2" style="{{ $selectedType == 'lainnya' ? '' : 'display:none;' }}">
+                                    <input type="text" class="form-control" name="innovation_type_other" id="innovation_type_other"
+                                           value="{{ $otherTypeValue }}"
+                                           placeholder="Sebutkan jenis inovasi lainnya..."
+                                           {{ $selectedType == 'lainnya' ? 'required' : '' }}>
                                 </div>
                             </div>
                         </div>
@@ -191,40 +198,46 @@
                                 <div class="row">
                                     <div class="col-md-6">
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="hankam" value="hankam" @checked(!is_null($informasi) && $informasi->innovation_field == 'hankam' ) required>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="hankam" value="hankam" @checked($selectedField == 'hankam') required>
                                             <label class="form-check-label" for="hankam">Teknologi Hankam</label>
                                         </div>
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="ict" value="ict" @checked(!is_null($informasi) && $informasi->innovation_field == 'ict' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="ict" value="ict" @checked($selectedField == 'ict')>
                                             <label class="form-check-label" for="ict">ICT</label>
                                         </div>
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="transportasi" value="transportasi" @checked(!is_null($informasi) && $informasi->innovation_field == 'transportasi' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="transportasi" value="transportasi" @checked($selectedField == 'transportasi')>
                                             <label class="form-check-label" for="transportasi">Teknologi Transportasi</label>
                                         </div>
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="pertanian" value="pertanian" @checked(!is_null($informasi) && $informasi->innovation_field == 'pertanian' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="pertanian" value="pertanian" @checked($selectedField == 'pertanian')>
                                             <label class="form-check-label" for="pertanian">Teknologi Pertanian</label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="lingkungan" value="lingkungan" @checked(!is_null($informasi) && $informasi->innovation_field == 'lingkungan' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="lingkungan" value="lingkungan" @checked($selectedField == 'lingkungan')>
                                             <label class="form-check-label" for="lingkungan">Teknologi Lingkungan</label>
                                         </div>
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="manufaktur" value="manufaktur" @checked(!is_null($informasi) && $informasi->innovation_field == 'manufaktur' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="manufaktur" value="manufaktur" @checked($selectedField == 'manufaktur')>
                                             <label class="form-check-label" for="manufaktur">Teknologi Manufaktur</label>
                                         </div>
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="material" value="material" @checked(!is_null($informasi) && $informasi->innovation_field == 'material' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="material" value="material" @checked($selectedField == 'material')>
                                             <label class="form-check-label" for="material">Teknologi Material</label>
                                         </div>
                                         <div class="form-check mb-2">
-                                            <input class="form-check-input" type="radio" name="innovation_field" id="field-lainnya" value="lainnya" @checked(!is_null($informasi) && $informasi->innovation_field == 'lainnya' )>
+                                            <input class="form-check-input" type="radio" name="innovation_field" id="field-lainnya" value="lainnya" @checked($selectedField == 'lainnya')>
                                             <label class="form-check-label" for="field-lainnya">Lainnya</label>
                                         </div>
                                     </div>
+                                </div>
+                                <div id="innovation-field-other-wrapper" class="mt-2" style="{{ $selectedField == 'lainnya' ? '' : 'display:none;' }}">
+                                    <input type="text" class="form-control" name="innovation_field_other" id="innovation_field_other"
+                                           value="{{ $otherFieldValue }}"
+                                           placeholder="Sebutkan bidang inovasi lainnya..."
+                                           {{ $selectedField == 'lainnya' ? 'required' : '' }}>
                                 </div>
                             </div>
                         </div>
@@ -311,7 +324,7 @@
 
                         <!-- Innovation Partners -->
                         <div class="row mb-4">
-                            <label class="col-md-3 form-label">g) Mitra Dalam Inovasi: <span class="text-red-600">*</span></label>
+                            <label class="col-md-3 form-label">g) Mitra Dalam Inovasi: <span class="text-muted fw-normal" style="font-size: 0.85em;">(Opsional)</span></label>
                             <div class="col-md-9">
                                 <div class="table-responsive">
                                     <table class="table table-bordered partner-table">
@@ -375,7 +388,7 @@
                         <div class="row mb-4">
                             <label class="col-md-3 form-label">h) Ringkasan Inovasi Yang Dilaksanakan Dengan Pencapaian Yang Diharapkan: <span class="text-red-600">*</span></label>
                             <div class="col-md-9">
-                                <textarea class="form-control" rows="4" name="innovation_summary" required>{{ !is_null($informasi)? $informasi->innovation_summary : '' }}</textarea>
+                                <textarea class="form-control" rows="4" name="innovation_summary" required>{{ old('innovation_summary', $prefill['innovation_summary'] ?? ($informasi->innovation_summary ?? '')) }}</textarea>
                             </div>
                         </div>
 
@@ -385,11 +398,11 @@
                             <div class="col-md-9">
                                 <div class="mb-3">
                                     <label class="form-label">Kebaruan yang ditawarkan dari inovasi yang dilakukan: <span class="text-red-600">*</span></label>
-                                    <textarea class="form-control" rows="3" name="innovation_novelty" required>{{ !is_null($informasi)? $informasi->innovation_novelty : '' }}</textarea>
+                                    <textarea class="form-control" rows="3" name="innovation_novelty" required>{{ old('innovation_novelty', $informasi->innovation_novelty ?? '') }}</textarea>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Keunggulan yang membedakan dengan produk/jasa sejenis yang ada di pasar saat ini: <span class="text-red-600">*</span></label>
-                                    <textarea class="form-control" rows="3" name="innovation_supremacy" required>{{ !is_null($informasi)? $informasi->innovation_supremacy : '' }}</textarea>
+                                    <textarea class="form-control" rows="3" name="innovation_supremacy" required>{{ old('innovation_supremacy', $prefill['innovation_supremacy'] ?? ($informasi->innovation_supremacy ?? '')) }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -1008,6 +1021,34 @@
             // Menambahkan row ke tbody
             tbody.appendChild(newRow);
         }
+
+        // Toggle input text untuk opsi "Lainnya" pada Jenis Inovasi & Bidang Inovasi
+        function setupOtherOption(radioName, wrapperId, inputId) {
+            const radios = document.querySelectorAll(`input[name="${radioName}"]`);
+            const wrapper = document.getElementById(wrapperId);
+            const input = document.getElementById(inputId);
+            if (!radios.length || !wrapper || !input) return;
+
+            const updateVisibility = () => {
+                const selected = document.querySelector(`input[name="${radioName}"]:checked`);
+                const isOther = selected && selected.value === 'lainnya';
+                wrapper.style.display = isOther ? '' : 'none';
+                if (isOther) {
+                    input.setAttribute('required', 'required');
+                } else {
+                    input.removeAttribute('required');
+                    input.removeAttribute('data-was-required');
+                }
+            };
+
+            radios.forEach(radio => radio.addEventListener('change', updateVisibility));
+            updateVisibility();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            setupOtherOption('innovation_type', 'innovation-type-other-wrapper', 'innovation_type_other');
+            setupOtherOption('innovation_field', 'innovation-field-other-wrapper', 'innovation_field_other');
+        });
     </script>
 
 

@@ -338,17 +338,61 @@ class DosenKatsinovController extends Controller
     /**
      * FORM PENDUKUNG - Form Inovasi (Judul)
      */
+    private function extractKatsinovContact(Katsinov $katsinov): array
+    {
+        $contactRaw = trim((string) ($katsinov->contact ?? ''));
+        if ($contactRaw === '-') {
+            $contactRaw = '';
+        }
+
+        $contactEmail = '';
+        $contactPhone = '';
+        if ($contactRaw !== '') {
+            $parts = preg_split('/\s*[\/,;|\n]+\s*/', $contactRaw) ?: [$contactRaw];
+            $phoneParts = [];
+            foreach ($parts as $part) {
+                $part = trim($part);
+                if ($part === '' || $part === '-') {
+                    continue;
+                }
+                if (filter_var($part, FILTER_VALIDATE_EMAIL)) {
+                    if ($contactEmail === '') {
+                        $contactEmail = $part;
+                    }
+                } else {
+                    $phoneParts[] = $part;
+                }
+            }
+            $contactPhone = implode(' / ', $phoneParts);
+        }
+
+        $userPhone = $katsinov->user?->phone_number ?: ($katsinov->user?->profile?->no_hp ?? '');
+
+        return [
+            'email' => $contactEmail !== '' ? $contactEmail : ($katsinov->user?->email ?? ''),
+            'phone' => $contactPhone !== '' ? $contactPhone : $userPhone,
+        ];
+    }
+
     public function formInovasiIndex($katsinov_id)
     {
-        $katsinov = Katsinov::findOrFail($katsinov_id);
+        $katsinov = Katsinov::with('user.profile')->findOrFail($katsinov_id);
 
         if ($katsinov->user_id !== Auth::id()) {
             abort(403, 'Unauthorized action.');
         }
 
         $inovasi = $katsinov->katsinovInovasis()->first();
+        $contact = $this->extractKatsinovContact($katsinov);
 
-        return view('subdirektorat-inovasi.dosen.katsinov_v2.form_inovasi', compact('katsinov', 'inovasi'));
+        $prefill = [
+            'title' => filled($inovasi?->title) ? $inovasi->title : ($katsinov->title ?? ''),
+            'name' => filled($inovasi?->name) ? $inovasi->name : ($katsinov->user?->name ?? ''),
+            'email' => filled($inovasi?->email) ? $inovasi->email : $contact['email'],
+            'mobile' => filled($inovasi?->mobile) ? $inovasi->mobile : $contact['phone'],
+        ];
+
+        return view('subdirektorat-inovasi.dosen.katsinov_v2.form_inovasi', compact('katsinov', 'inovasi', 'prefill'));
     }
 
     public function formInovasiStore(Request $request, $katsinov_id)
@@ -364,23 +408,41 @@ class DosenKatsinovController extends Controller
         
             $validatedData = $request->validate([
                 'title' => $isDraft ? 'nullable|string' : 'required|string',
-                'sub_title' => $isDraft ? 'nullable|string' : 'required|string',
+                'sub_title' => 'nullable|string',
                 'introduction' => $isDraft ? 'nullable|string' : 'required|string',
                 'tech_product' => $isDraft ? 'nullable|string' : 'required|string',
                 'supremacy' => $isDraft ? 'nullable|string' : 'required|string',
                 'patent' => $isDraft ? 'nullable|string' : 'required|string',
-                'tech_preparation' => $isDraft ? 'nullable|string' : 'required|string',
-                'market_preparation' => $isDraft ? 'nullable|string' : 'required|string',
+                'tech_preparation' => 'nullable|string',
+                'market_preparation' => 'nullable|string',
                 'name' => $isDraft ? 'nullable|string' : 'required|string',
-                'phone' => $isDraft ? 'nullable|string' : 'required|string',
+                'phone' => 'nullable|string',
                 'mobile' => $isDraft ? 'nullable|string' : 'required|string',
-                'fax' => $isDraft ? 'nullable|string' : 'required|string',
+                'fax' => 'nullable|string',
                 'email' => $isDraft ? 'nullable|email' : 'required|email',
             ]);
 
+            $existingInovasi = $katsinov->katsinovInovasis()->first();
+
+            $data = [
+                'title' => $validatedData['title'] ?? '',
+                'sub_title' => $validatedData['sub_title'] ?? ($existingInovasi->sub_title ?? ''),
+                'introduction' => $validatedData['introduction'] ?? '',
+                'tech_product' => $validatedData['tech_product'] ?? '',
+                'supremacy' => $validatedData['supremacy'] ?? '',
+                'patent' => $validatedData['patent'] ?? '',
+                'tech_preparation' => $validatedData['tech_preparation'] ?? '',
+                'market_preparation' => $validatedData['market_preparation'] ?? '',
+                'name' => $validatedData['name'] ?? '',
+                'phone' => $validatedData['phone'] ?? ($existingInovasi->phone ?? ''),
+                'mobile' => $validatedData['mobile'] ?? '',
+                'fax' => $validatedData['fax'] ?? ($existingInovasi->fax ?? ''),
+                'email' => $validatedData['email'] ?? '',
+            ];
+
             KatsinovInovasi::updateOrCreate(
                 ['katsinov_id' => $katsinov_id],
-                $validatedData
+                $data
             );
 
             return redirect()
@@ -614,13 +676,85 @@ class DosenKatsinovController extends Controller
      */
     public function formInformasiDasarIndex($katsinov_id)
     {
-        $katsinov = Katsinov::findOrFail($katsinov_id);
+        $katsinov = Katsinov::with('user.profile')->findOrFail($katsinov_id);
 
         if ($katsinov->user_id !== Auth::id()) {
             abort(403, 'Unauthorized action.');
         }
 
         $informasi = KatsinovInformasi::where('katsinov_id', $katsinov_id)->first();
+        $inovasi = $katsinov->katsinovInovasis()->first();
+        $contact = $this->extractKatsinovContact($katsinov);
+
+        $cleanMain = static function ($value): string {
+            $trimmed = trim((string) ($value ?? ''));
+            return $trimmed === '-' ? '' : $trimmed;
+        };
+
+        $standardTypes = ['produk', 'pasar', 'proses'];
+        $rawType = trim((string) ($informasi->innovation_type ?? ''));
+        if ($rawType === '') {
+            $typeSelected = '';
+            $typeOther = '';
+        } elseif (in_array($rawType, $standardTypes, true)) {
+            $typeSelected = $rawType;
+            $typeOther = '';
+        } else {
+            $typeSelected = 'lainnya';
+            $typeOther = $rawType === 'lainnya' ? '' : $rawType;
+        }
+
+        $fieldAliases = [
+            'hankam' => ['hankam', 'teknologi hankam'],
+            'ict' => ['ict'],
+            'transportasi' => ['transportasi', 'teknologi transportasi'],
+            'pertanian' => ['pertanian', 'teknologi pertanian'],
+            'lingkungan' => ['lingkungan', 'teknologi lingkungan'],
+            'manufaktur' => ['manufaktur', 'teknologi manufaktur'],
+            'material' => ['material', 'teknologi material'],
+        ];
+
+        $rawField = trim((string) ($informasi->innovation_field ?? ''));
+        if ($rawField === '') {
+            $rawField = $cleanMain($katsinov->focus_area);
+        }
+
+        $fieldSelected = '';
+        $fieldOther = '';
+        if ($rawField !== '') {
+            $rawFieldLower = strtolower($rawField);
+            foreach ($fieldAliases as $key => $aliases) {
+                if (in_array($rawFieldLower, $aliases, true)) {
+                    $fieldSelected = $key;
+                    break;
+                }
+            }
+            if ($fieldSelected === '') {
+                $fieldSelected = 'lainnya';
+                $fieldOther = $rawFieldLower === 'lainnya' ? '' : $rawField;
+            }
+        }
+
+        $prefill = [
+            'pic' => filled($informasi?->pic) ? $informasi->pic : (filled($inovasi?->name) ? $inovasi->name : ($katsinov->user?->name ?? '')),
+            'institution' => filled($informasi?->institution) ? $informasi->institution : $cleanMain($katsinov->institution),
+            'address' => filled($informasi?->address) ? $informasi->address : $cleanMain($katsinov->address),
+            'phone' => filled($informasi?->phone)
+                ? $informasi->phone
+                : (filled($inovasi?->mobile)
+                    ? $inovasi->mobile
+                    : (filled($inovasi?->phone) ? $inovasi->phone : $contact['phone'])),
+            'innovation_title' => filled($informasi?->innovation_title)
+                ? $informasi->innovation_title
+                : (filled($inovasi?->title) ? $inovasi->title : $cleanMain($katsinov->title)),
+            'innovation_name' => filled($informasi?->innovation_name) ? $informasi->innovation_name : $cleanMain($katsinov->project_name),
+            'innovation_type' => $typeSelected,
+            'innovation_type_other' => $typeOther,
+            'innovation_field' => $fieldSelected,
+            'innovation_field_other' => $fieldOther,
+            'innovation_summary' => filled($informasi?->innovation_summary) ? $informasi->innovation_summary : ($inovasi->introduction ?? ''),
+            'innovation_supremacy' => filled($informasi?->innovation_supremacy) ? $informasi->innovation_supremacy : ($inovasi->supremacy ?? ''),
+        ];
         
         // Load additional data from collections
         $informasi_team = null;
@@ -656,7 +790,7 @@ class DosenKatsinovController extends Controller
             }
         }
 
-        return view('subdirektorat-inovasi.dosen.katsinov_v2.form_informasi_dasar', compact('katsinov', 'informasi', 'informasi_team', 'informasi_program', 'informasi_partner', 'informasi_tech', 'informasi_market'));
+        return view('subdirektorat-inovasi.dosen.katsinov_v2.form_informasi_dasar', compact('katsinov', 'informasi', 'prefill', 'informasi_team', 'informasi_program', 'informasi_partner', 'informasi_tech', 'informasi_market'));
     }
 
     public function formInformasiDasarStore(Request $request, $katsinov_id)
@@ -681,7 +815,9 @@ class DosenKatsinovController extends Controller
                 'innovation_title' => $isDraft ? 'nullable|string' : 'required|string',
                 'innovation_name' => $isDraft ? 'nullable|string' : 'required|string',
                 'innovation_type' => $isDraft ? 'nullable|string' : 'required|string',
+                'innovation_type_other' => $isDraft ? 'nullable|string|max:255' : 'nullable|required_if:innovation_type,lainnya|string|max:255',
                 'innovation_field' => $isDraft ? 'nullable|string' : 'required|string',
+                'innovation_field_other' => $isDraft ? 'nullable|string|max:255' : 'nullable|required_if:innovation_field,lainnya|string|max:255',
                 'innovation_application' => $isDraft ? 'nullable|string' : 'required|string',
                 'innovation_duration' => 'nullable|string',
                 'innovation_year' => 'nullable|string',
@@ -699,17 +835,31 @@ class DosenKatsinovController extends Controller
 
             DB::beginTransaction();
 
+            $existingInformasi = KatsinovInformasi::where('katsinov_id', $katsinov_id)->first();
+
+            $innovationType = trim((string) ($validated['innovation_type'] ?? ''));
+            if ($innovationType === 'lainnya') {
+                $typeOther = trim((string) ($validated['innovation_type_other'] ?? ''));
+                $innovationType = $typeOther !== '' ? $typeOther : 'lainnya';
+            }
+
+            $innovationField = trim((string) ($validated['innovation_field'] ?? ''));
+            if ($innovationField === 'lainnya') {
+                $fieldOther = trim((string) ($validated['innovation_field_other'] ?? ''));
+                $innovationField = $fieldOther !== '' ? $fieldOther : 'lainnya';
+            }
+
             // Save main informasi data
             $informasiData = [
                 'pic' => $validated['pic'] ?? '',
                 'institution' => $validated['institution'] ?? '',
                 'address' => $validated['address'] ?? '',
                 'phone' => $validated['phone'] ?? '',
-                'fax' => $validated['fax'] ?? '',
+                'fax' => $validated['fax'] ?? ($existingInformasi->fax ?? ''),
                 'innovation_title' => $validated['innovation_title'] ?? '',
                 'innovation_name' => $validated['innovation_name'] ?? '',
-                'innovation_type' => $validated['innovation_type'] ?? '',
-                'innovation_field' => $validated['innovation_field'] ?? '',
+                'innovation_type' => $innovationType,
+                'innovation_field' => $innovationField,
                 'innovation_application' => $validated['innovation_application'] ?? '',
                 'innovation_duration' => $validated['innovation_duration'] ?? '',
                 'innovation_year' => $validated['innovation_year'] ?? '',
@@ -803,13 +953,12 @@ class DosenKatsinovController extends Controller
                 return back()->with('error', $message);
             }
 
-            // Check if required forms are filled
+            // Check if required forms are filled (Lampiran is optional)
             $inovasi = KatsinovInovasi::where('katsinov_id', $id)->first();
-            $lampiran = KatsinovLampiran::where('katsinov_id', $id)->first();
             $informasi = KatsinovInformasi::where('katsinov_id', $id)->first();
 
-            if (!$inovasi || !$lampiran || !$informasi) {
-                $message = 'Mohon lengkapi semua form pendukung (Inovasi, Lampiran, Informasi Dasar) sebelum submit.';
+            if (!$inovasi || !$informasi) {
+                $message = 'Mohon lengkapi form pendukung wajib (Inovasi, Informasi Dasar) sebelum submit.';
                 if ($request->expectsJson() || $request->ajax()) {
                     return response()->json([
                         'success' => false,
