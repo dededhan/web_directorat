@@ -1108,37 +1108,26 @@ class DosenKatsinovController extends Controller
     }
 
     /**
-     * View Summary - READ ONLY
+     * Build shared summary data for both showSummary and printSummary
      */
-    public function showSummary($katsinov_id)
+    private function buildSummaryData(Katsinov $katsinov): array
     {
-        $katsinov = Katsinov::with(['responses', 'notes', 'reviewer'])->findOrFail($katsinov_id);
-
-        if ($katsinov->user_id !== Auth::id()) {
-            abort(403, 'Unauthorized action.');
-        }
-        
-        // Load questions data
         $allQuestions = include(resource_path('views/admin/katsinov_v2/includes/indicator_questions.php'));
-        
-        // Total rows per indicator
         $totalRowsPerIndicator = [1 => 22, 2 => 21, 3 => 21, 4 => 22, 5 => 24, 6 => 14];
-        
-        // Calculate indicator scores - ONLY for indicators with data
+
         $indicatorScores = [];
         for ($i = 1; $i <= 6; $i++) {
-            $responses = $katsinov->responses()->where('indicator_number', $i)->get();
-            
-            // Skip if no data for this indicator
+            $responses = $katsinov->responses->where('indicator_number', $i);
+
             if ($responses->count() === 0) {
                 continue;
             }
-            
+
             $totalScore = $responses->sum('score');
             $totalRows = $totalRowsPerIndicator[$i];
             $maxScore = $totalRows * 5;
             $percentage = $totalRows > 0 ? ($totalScore / $maxScore) * 100 : 0;
-            
+
             $indicatorScores[$i] = [
                 'score' => $totalScore,
                 'max_score' => $maxScore,
@@ -1147,11 +1136,9 @@ class DosenKatsinovController extends Controller
                 'status' => $percentage >= 80 ? 'excellent' : ($percentage >= 60 ? 'good' : 'poor')
             ];
         }
-        
-        // Calculate overall average
-        $overallAverage = collect($indicatorScores)->avg('percentage');
-        
-        // Calculate aspect scores (for overall chart)
+
+        $overallAverage = collect($indicatorScores)->avg('percentage') ?? 0;
+
         $aspectMap = [
             'T' => 'technology',
             'M' => 'market',
@@ -1161,26 +1148,24 @@ class DosenKatsinovController extends Controller
             'I' => 'investment',
             'R' => 'risk'
         ];
-        
+
         $overallAspectScores = [];
         foreach ($aspectMap as $code => $name) {
-            $responses = $katsinov->responses()->where('aspect', $code)->get();
+            $responses = $katsinov->responses->where('aspect', $code);
             $totalScore = $responses->sum('score');
             $totalRows = $responses->count();
             $maxScore = $totalRows * 5;
             $percentage = $totalRows > 0 ? ($totalScore / $maxScore) * 100 : 0;
             $overallAspectScores[$name] = round($percentage, 2);
         }
-        
-        // Calculate indicator-aspect scores (for spider charts)
+
         $indicatorAspectScores = [];
         for ($i = 1; $i <= 6; $i++) {
             $indicatorAspectScores[$i] = [];
             foreach ($aspectMap as $code => $name) {
-                $responses = $katsinov->responses()
+                $responses = $katsinov->responses
                     ->where('indicator_number', $i)
-                    ->where('aspect', $code)
-                    ->get();
+                    ->where('aspect', $code);
                 $totalScore = $responses->sum('score');
                 $totalRows = $responses->count();
                 $maxScore = $totalRows * 5;
@@ -1188,36 +1173,28 @@ class DosenKatsinovController extends Controller
                 $indicatorAspectScores[$i][$name] = round($percentage, 2);
             }
         }
-        
-        // Calculate question scores (for detailed view) with question texts
+
         $questionScores = [];
         $questionTexts = [];
         foreach ($indicatorScores as $i => $data) {
             $questionScores[$i] = [];
             $questionTexts[$i] = [];
-            
+
             foreach ($aspectMap as $code => $name) {
-                $responses = $katsinov->responses()
+                $responses = $katsinov->responses
                     ->where('indicator_number', $i)
                     ->where('aspect', $code)
-                    ->orderBy('row_number')
-                    ->get();
-                
-                // Get question texts for this indicator and aspect
-                $aspectQuestions = collect($allQuestions[$i] ?? [])->filter(function($q) use ($code) {
+                    ->sortBy('row_number');
+
+                $aspectQuestions = collect($allQuestions[$i] ?? [])->filter(function ($q) use ($code) {
                     return $q['aspect'] === $code;
                 })->values();
-                
+
                 $questionScores[$i][$name] = $responses->pluck('score')->toArray();
                 $questionTexts[$i][$name] = $aspectQuestions->pluck('desc')->toArray();
             }
         }
-        
-        // Convert to JSON for JavaScript
-        $overallAspectScoresJson = json_encode($overallAspectScores);
-        $indicatorAspectScoresJson = json_encode($indicatorAspectScores);
-        $questionScoresJson = json_encode($questionScores);
-        
+
         $setting = Setting::first();
         $thresholds = [
             1 => $setting ? $setting->threshold_indicator_1 : 80.0,
@@ -1228,18 +1205,36 @@ class DosenKatsinovController extends Controller
             6 => $setting ? $setting->threshold_indicator_6 : 80.0,
         ];
 
-        return view('subdirektorat-inovasi.dosen.katsinov_v2.summary', compact(
-            'katsinov',
-            'indicatorScores',
-            'overallAverage',
-            'overallAspectScores',
-            'indicatorAspectScores',
-            'questionScores',
-            'questionTexts',
-            'overallAspectScoresJson',
-            'indicatorAspectScoresJson',
-            'questionScoresJson',
-            'thresholds'
+        return [
+            'indicatorScores' => $indicatorScores,
+            'overallAverage' => $overallAverage,
+            'overallAspectScores' => $overallAspectScores,
+            'indicatorAspectScores' => $indicatorAspectScores,
+            'questionScores' => $questionScores,
+            'questionTexts' => $questionTexts,
+            'overallAspectScoresJson' => json_encode($overallAspectScores),
+            'indicatorAspectScoresJson' => json_encode($indicatorAspectScores),
+            'questionScoresJson' => json_encode($questionScores),
+            'thresholds' => $thresholds,
+        ];
+    }
+
+    /**
+     * View Summary - READ ONLY
+     */
+    public function showSummary($katsinov_id)
+    {
+        $katsinov = Katsinov::with(['responses', 'notes', 'reviewer'])->findOrFail($katsinov_id);
+
+        if ($katsinov->user_id !== Auth::id()) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $summaryData = $this->buildSummaryData($katsinov);
+
+        return view('subdirektorat-inovasi.dosen.katsinov_v2.summary', array_merge(
+            ['katsinov' => $katsinov],
+            $summaryData
         ));
     }
 
@@ -1248,24 +1243,64 @@ class DosenKatsinovController extends Controller
      */
     public function printSummary($katsinov_id)
     {
-        $katsinov = Katsinov::with(['scores', 'user', 'reviewer'])
+        $katsinov = Katsinov::with(['scores', 'responses', 'notes', 'user', 'reviewer'])
             ->findOrFail($katsinov_id);
 
         if ($katsinov->user_id !== Auth::id()) {
             abort(403, 'Unauthorized action.');
         }
 
-        $setting = Setting::first();
-        $thresholds = [
-            1 => $setting ? $setting->threshold_indicator_1 : 80.0,
-            2 => $setting ? $setting->threshold_indicator_2 : 80.0,
-            3 => $setting ? $setting->threshold_indicator_3 : 80.0,
-            4 => $setting ? $setting->threshold_indicator_4 : 80.0,
-            5 => $setting ? $setting->threshold_indicator_5 : 80.0,
-            6 => $setting ? $setting->threshold_indicator_6 : 80.0,
-        ];
+        $summaryData = $this->buildSummaryData($katsinov);
 
-        return view('subdirektorat-inovasi.dosen.katsinov_v2.print_summary', compact('katsinov', 'thresholds'));
+        // Supporting forms for simultaneous printing
+        $inovasi = KatsinovInovasi::where('katsinov_id', $katsinov_id)->first();
+        $informasi = KatsinovInformasi::where('katsinov_id', $katsinov_id)->first();
+        $lampiran = KatsinovLampiran::where('katsinov_id', $katsinov_id)->get();
+
+        $informasi_team = [];
+        $informasi_program = [];
+        $informasi_partner = [];
+        $informasi_tech = [];
+        $informasi_market = [];
+
+        if ($informasi) {
+            $collections = KatsinovInformasiCollection::where('katsinov_informasi_id', $informasi->id)->get();
+            $grouped = [];
+            foreach ($collections as $collection) {
+                $grouped[$collection->field][$collection->index][$collection->attribute] = $collection->value;
+            }
+
+            if (isset($grouped['team'])) {
+                $informasi_team = array_values($grouped['team']);
+            }
+            if (isset($grouped['program_implementation'])) {
+                $informasi_program = array_values($grouped['program_implementation']);
+            }
+            if (isset($grouped['innovation_partner'])) {
+                $informasi_partner = array_values($grouped['innovation_partner']);
+            }
+            if (isset($grouped['information_tech'])) {
+                $informasi_tech = $grouped['information_tech'];
+            }
+            if (isset($grouped['information_market'])) {
+                $informasi_market = $grouped['information_market'];
+            }
+        }
+
+        return view('subdirektorat-inovasi.dosen.katsinov_v2.print_summary', array_merge(
+            [
+                'katsinov' => $katsinov,
+                'inovasi' => $inovasi,
+                'informasi' => $informasi,
+                'lampiran' => $lampiran,
+                'informasi_team' => $informasi_team,
+                'informasi_program' => $informasi_program,
+                'informasi_partner' => $informasi_partner,
+                'informasi_tech' => $informasi_tech,
+                'informasi_market' => $informasi_market,
+            ],
+            $summaryData
+        ));
     }
 
     /**

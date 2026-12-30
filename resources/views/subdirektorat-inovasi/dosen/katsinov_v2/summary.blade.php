@@ -358,7 +358,7 @@
                 </a>
             @endif
             
-            <a href="{{ route('admin_inovasi.katsinov-v2.print-summary', $katsinov->id) }}" target="_blank" class="btn btn-info me-2">
+            <a href="{{ route('subdirektorat-inovasi.dosen.katsinov-v2.print-summary', $katsinov->id) }}" target="_blank" class="btn btn-info me-2">
                 <i class='bx bx-printer'></i> Print Summary
             </a>
             @if($katsinov->status === 'completed')

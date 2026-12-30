@@ -298,6 +298,69 @@
             }
         }
         
+        /* Supporting Forms */
+        .supporting-section {
+            margin-bottom: 22px;
+            page-break-inside: avoid;
+        }
+
+        .supporting-header {
+            background: #277177;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 6px 6px 0 0;
+            font-size: 12pt;
+            font-weight: bold;
+        }
+
+        .supporting-body {
+            border: 1.5px solid #277177;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            padding: 14px;
+        }
+
+        .supporting-subtitle {
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #277177;
+            margin: 12px 0 6px;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #d1e3e5;
+        }
+
+        .supporting-subtitle:first-child {
+            margin-top: 0;
+        }
+
+        .kv-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        .kv-table th,
+        .kv-table td {
+            border: 1px solid #d6dde0;
+            padding: 6px 10px;
+            font-size: 9.5pt;
+            vertical-align: top;
+            text-align: left;
+            background: #fff;
+            color: #333;
+        }
+
+        .kv-table th {
+            width: 30%;
+            background: #f2f7f8;
+            color: #1f4f53;
+            font-weight: bold;
+        }
+
+        .pre-line {
+            white-space: pre-line;
+        }
+
         /* Footer */
         .footer {
             text-align: center;
@@ -327,28 +390,40 @@
             <h2>Universitas Negeri Jakarta</h2>
         </div>
         
-        {{-- Innovation Details --}}
+        {{-- Informasi Detail (from Form Main) --}}
         <div class="innovation-details">
-            <h3>Detail Inovasi</h3>
+            <h3>Informasi Detail</h3>
             <div class="info-grid">
                 <div>
                     <div class="info-item">
                         <strong>Judul Inovasi:</strong>
-                        {{ $katsinov->title }}
+                        {{ $katsinov->title ?: '-' }}
                     </div>
                     <div class="info-item">
                         <strong>Fokus Area:</strong>
-                        {{ $katsinov->focus_area }}
+                        {{ $katsinov->focus_area ?: '-' }}
+                    </div>
+                    <div class="info-item">
+                        <strong>Nama Proyek:</strong>
+                        {{ $katsinov->project_name ?: '-' }}
                     </div>
                     <div class="info-item">
                         <strong>Institusi:</strong>
-                        {{ $katsinov->institution ?? 'Universitas Negeri Jakarta' }}
+                        {{ $katsinov->institution ?: 'Universitas Negeri Jakarta' }}
                     </div>
                 </div>
                 <div>
                     <div class="info-item">
+                        <strong>Alamat:</strong>
+                        {{ $katsinov->address ?: '-' }}
+                    </div>
+                    <div class="info-item">
+                        <strong>Kontak:</strong>
+                        {{ $katsinov->contact ?: '-' }}
+                    </div>
+                    <div class="info-item">
                         <strong>Tanggal Penilaian:</strong>
-                        {{ \Carbon\Carbon::parse($katsinov->created_at)->format('d F Y') }}
+                        {{ $katsinov->assessment_date ? $katsinov->assessment_date->format('d M Y') : '-' }}
                     </div>
                     <div class="info-item">
                         <strong>Status:</strong>
@@ -553,6 +628,378 @@
             @endif
         @endforeach
         
+        {{-- Form Pendukung Lainnya --}}
+        @if(isset($inovasi) || isset($informasi) || (isset($lampiran) && $lampiran->count() > 0))
+            <div class="page-break"></div>
+            <h2 style="color: #277177; text-align: center; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid #277177;">
+                LAMPIRAN FORM PENDUKUNG
+            </h2>
+
+            {{-- Form Judul Inovasi --}}
+            @if(!empty($inovasi))
+            <div class="supporting-section">
+                <div class="supporting-header">1. Form Judul Inovasi</div>
+                <div class="supporting-body">
+                    <table class="kv-table">
+                        <tr>
+                            <th>Judul Inovasi</th>
+                            <td>{{ $inovasi->title ?: '-' }}</td>
+                        </tr>
+                        @if(filled($inovasi->sub_title))
+                        <tr>
+                            <th>Sub Judul</th>
+                            <td>{{ $inovasi->sub_title }}</td>
+                        </tr>
+                        @endif
+                        <tr>
+                            <th>Pendahuluan</th>
+                            <td class="pre-line">{{ $inovasi->introduction ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Produk Teknologi</th>
+                            <td class="pre-line">{{ $inovasi->tech_product ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Keunggulan</th>
+                            <td class="pre-line">{{ $inovasi->supremacy ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Status Paten/HKI</th>
+                            <td class="pre-line">{{ $inovasi->patent ?: '-' }}</td>
+                        </tr>
+                        @if(filled($inovasi->tech_preparation))
+                        <tr>
+                            <th>Kesiapan Teknologi (TRL)</th>
+                            <td class="pre-line">{{ $inovasi->tech_preparation }}</td>
+                        </tr>
+                        @endif
+                        @if(filled($inovasi->market_preparation))
+                        <tr>
+                            <th>Kesiapan Pasar (MRL)</th>
+                            <td class="pre-line">{{ $inovasi->market_preparation }}</td>
+                        </tr>
+                        @endif
+                    </table>
+
+                    <div class="supporting-subtitle">Kontak Person</div>
+                    <table class="kv-table">
+                        <tr>
+                            <th>Nama Lengkap</th>
+                            <td>{{ $inovasi->name ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Email</th>
+                            <td>{{ $inovasi->email ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>No HP</th>
+                            <td>{{ $inovasi->mobile ?: '-' }}</td>
+                        </tr>
+                        @if(filled($inovasi->phone))
+                        <tr>
+                            <th>Telepon</th>
+                            <td>{{ $inovasi->phone }}</td>
+                        </tr>
+                        @endif
+                        @if(filled($inovasi->fax))
+                        <tr>
+                            <th>Fax</th>
+                            <td>{{ $inovasi->fax }}</td>
+                        </tr>
+                        @endif
+                    </table>
+                </div>
+            </div>
+            @endif
+
+            {{-- Form Informasi Dasar --}}
+            @if(!empty($informasi))
+            <div class="supporting-section">
+                <div class="supporting-header">2. Form Informasi Dasar</div>
+                <div class="supporting-body">
+                    <div class="supporting-subtitle">a) Informasi Inovator</div>
+                    <table class="kv-table">
+                        <tr>
+                            <th>Nama Penanggungjawab</th>
+                            <td>{{ $informasi->pic ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Institusi</th>
+                            <td>{{ $informasi->institution ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Alamat Kontak</th>
+                            <td class="pre-line">{{ $informasi->address ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Phone</th>
+                            <td>{{ $informasi->phone ?: '-' }}</td>
+                        </tr>
+                        @if(filled($informasi->fax))
+                        <tr>
+                            <th>Fax</th>
+                            <td>{{ $informasi->fax }}</td>
+                        </tr>
+                        @endif
+                    </table>
+
+                    @if(!empty($informasi_team) && count($informasi_team) > 0)
+                    <div class="supporting-subtitle">b) Anggota Tim</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="8%">No</th>
+                                <th>Nama</th>
+                                <th>Keahlian</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($informasi_team as $idx => $member)
+                            <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>{{ $member['name'] ?? '-' }}</td>
+                                <td>{{ $member['skill'] ?? '-' }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+
+                    <div class="supporting-subtitle">c) Informasi Tentang Inovasi Yang Dilaksanakan</div>
+                    <table class="kv-table">
+                        <tr>
+                            <th>Judul Inovasi</th>
+                            <td>{{ $informasi->innovation_title ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Nama Program</th>
+                            <td>{{ $informasi->innovation_name ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Jenis Inovasi</th>
+                            <td>{{ $informasi->innovation_type ? ucfirst($informasi->innovation_type) : '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Bidang Inovasi</th>
+                            <td>{{ $informasi->innovation_field ? ucfirst($informasi->innovation_field) : '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Aplikasi dan Manfaat Inovasi</th>
+                            <td class="pre-line">{{ $informasi->innovation_application ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Lama Program</th>
+                            <td>{{ filled($informasi->innovation_duration) ? $informasi->innovation_duration . ' tahun' : '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Tahun Berjalan ke-</th>
+                            <td>{{ $informasi->innovation_year ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Ringkasan Inovasi</th>
+                            <td class="pre-line">{{ $informasi->innovation_summary ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Kebaruan Inovasi</th>
+                            <td class="pre-line">{{ $informasi->innovation_novelty ?: '-' }}</td>
+                        </tr>
+                        <tr>
+                            <th>Keunggulan Inovasi</th>
+                            <td class="pre-line">{{ $informasi->innovation_supremacy ?: '-' }}</td>
+                        </tr>
+                    </table>
+
+                    @if(!empty($informasi_program) && count($informasi_program) > 0)
+                    <div class="supporting-subtitle">Sumber Pendanaan</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="8%">No</th>
+                                <th>Tahun ke-</th>
+                                <th>Total Dana</th>
+                                <th>Sumber Dana</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($informasi_program as $idx => $program)
+                            <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>{{ $program['year'] ?? '-' }}</td>
+                                <td>{{ $program['funds'] ?? '-' }}</td>
+                                <td>{{ $program['source'] ?? '-' }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+
+                    @if(!empty($informasi_partner) && count($informasi_partner) > 0)
+                    <div class="supporting-subtitle">Mitra Dalam Inovasi</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="8%">No</th>
+                                <th>Nama Mitra</th>
+                                <th>Alamat Mitra</th>
+                                <th>Peran Mitra</th>
+                                <th>Status Kerjasama</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($informasi_partner as $idx => $partner)
+                            <tr>
+                                <td>{{ $idx + 1 }}</td>
+                                <td>{{ $partner['name'] ?? '-' }}</td>
+                                <td>{{ $partner['address'] ?? '-' }}</td>
+                                <td>{{ $partner['role'] ?? '-' }}</td>
+                                <td>{{ $partner['cooperation'] ?? '-' }}</td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+
+                    @php
+                        $techLabels = [
+                            0 => 'Pengembangan prinsip dasar / Ide teknologi (misal: berupa tulisan, makalah menyangkut sifat dasar suatu teknologi)',
+                            1 => 'Formulasi Konsep dan/ atau aplikasi teknologi',
+                            2 => 'Pembuatan prototipe',
+                            3 => 'Hasil uji Prototipe dapat berfungsi baik',
+                            4 => 'Percobaan fungsi utama prototipe dalam lingkungan yang relevan (simulasi)',
+                            5 => 'Validasi prototipe pada lingkungan yang relevan (simulasi)',
+                            6 => 'Validasi prototipe pada lingkungan yang sebenarnya',
+                            7 => 'Ujicoba/ demonstrasi prototipe pada lingkungan yg relevan',
+                            8 => 'Ujicoba/ demonstrasi prototipe pada lingkungan yg sebenarnya',
+                            9 => 'Telah dimanfaatkan sesuai fungsi yang dirancang / telah teruji / proven',
+                        ];
+                        $marketLabels = [
+                            0 => 'Kebutuhan dan permintaan pelanggan teramati',
+                            1 => 'Pelanggan akhir teridentifikasi',
+                            2 => 'Telah dikeluarkan rencana luncuran pasar secara rinci',
+                            3 => 'Kebutuhan khusus dan keperluan pelanggan telah diketahui',
+                            4 => 'Segmen, ukuran dan pangsa pasar telah diprediksi',
+                            5 => 'Telah dikeluarkan harga dan luncuran produk',
+                            6 => 'Posisioning pasar',
+                            7 => 'Model bisnis ditetapkan',
+                            8 => 'Pemasaran ditekankan pada pengenalan dengan baik para pelanggannya',
+                            9 => 'Pesaing diidentifikasi dengan baik',
+                            10 => 'Menggunakan kemitraan untuk memasuki pasar',
+                            11 => 'Diferensiasi produk',
+                            12 => 'Menyediakan pelayanan dan solusi',
+                            13 => 'Dilakukan review secara periodik',
+                            14 => 'Penyempurnaan model bisnis',
+                            15 => 'Menggunakan kemitraan untuk berkompetisi',
+                            16 => 'Penurunan pasar telah dikonfirmasi',
+                            17 => 'Riset pasar untuk persetujuan inovasi ulang (incremental/breakthrough innovation)',
+                            18 => 'Review permintaan pasar',
+                            19 => 'Identifikasi peluang tumbuhnya pasar atau ekspansi pasar baru',
+                        ];
+                    @endphp
+
+                    @if(!empty($informasi_tech) && count($informasi_tech) > 0)
+                    <div class="supporting-subtitle">d) Kemajuan Inovasi - Pengembangan Teknologi</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="8%">No</th>
+                                <th>Uraian</th>
+                                <th width="16%">Status</th>
+                                <th width="26%">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($techLabels as $idx => $label)
+                                @if(isset($informasi_tech[$idx]))
+                                <tr>
+                                    <td>{{ $idx + 1 }}</td>
+                                    <td>{{ $label }}</td>
+                                    <td>{{ isset($informasi_tech[$idx]['status']) ? ucfirst($informasi_tech[$idx]['status']) : '-' }}</td>
+                                    <td>{{ $informasi_tech[$idx]['explanation'] ?? '-' }}</td>
+                                </tr>
+                                @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+
+                    @if(!empty($informasi_market) && count($informasi_market) > 0)
+                    <div class="supporting-subtitle">e) Kemajuan Inovasi - Evolusi Pasar</div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th width="8%">No</th>
+                                <th>Uraian</th>
+                                <th width="16%">Status</th>
+                                <th width="26%">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($marketLabels as $idx => $label)
+                                @if(isset($informasi_market[$idx]))
+                                <tr>
+                                    <td>{{ $idx + 1 }}</td>
+                                    <td>{{ $label }}</td>
+                                    <td>{{ isset($informasi_market[$idx]['status']) ? ucfirst($informasi_market[$idx]['status']) : '-' }}</td>
+                                    <td>{{ $informasi_market[$idx]['explanation'] ?? '-' }}</td>
+                                </tr>
+                                @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+                </div>
+            </div>
+            @endif
+
+            {{-- Form Lampiran --}}
+            <div class="supporting-section">
+                <div class="supporting-header">3. Form Lampiran</div>
+                <div class="supporting-body">
+                    @php
+                        $lampiranByAspek = isset($lampiran) ? $lampiran->groupBy('type') : collect();
+                        $aspekLabels = [
+                            'aspek_teknologi' => 'Aspek Teknologi',
+                            'aspek_pasar' => 'Aspek Pasar',
+                            'aspek_organisasi' => 'Aspek Organisasi',
+                            'aspek_mitra' => 'Aspek Kemitraan',
+                            'aspek_manufaktur' => 'Aspek Manufaktur',
+                            'aspek_investasi' => 'Aspek Investasi',
+                            'aspek_risiko' => 'Aspek Risiko',
+                        ];
+                    @endphp
+                    @if($lampiranByAspek->count() > 0)
+                        @foreach($aspekLabels as $aspekKey => $aspekLabel)
+                            @if(isset($lampiranByAspek[$aspekKey]) && $lampiranByAspek[$aspekKey]->count() > 0)
+                                <div class="supporting-subtitle">{{ $aspekLabel }}</div>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th width="8%">No</th>
+                                            <th width="34%">Kategori</th>
+                                            <th>Nama File</th>
+                                            <th width="20%">Tanggal Upload</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($lampiranByAspek[$aspekKey] as $idx => $item)
+                                        <tr>
+                                            <td>{{ $idx + 1 }}</td>
+                                            <td>{{ ucwords(str_replace('_', ' ', $item->category)) }}</td>
+                                            <td>{{ basename($item->path) }}</td>
+                                            <td>{{ \Carbon\Carbon::parse($item->created_at)->format('d M Y, H:i') }}</td>
+                                        </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            @endif
+                        @endforeach
+                    @else
+                        <p style="font-size: 9.5pt; color: #666;">Tidak ada lampiran yang diunggah.</p>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         {{-- Footer --}}
         <div class="footer">
             <p>Dokumen ini digenerate secara otomatis oleh Sistem Katsinov V2</p>
@@ -694,14 +1141,15 @@
             
             // 3. Spider Charts for Each Indicator
             for (let i = 1; i <= 6; i++) {
+                const indScores = indicatorAspectScores[i] || {};
                 const indicatorData = [
-                    indicatorAspectScores[i].technology || 0,
-                    indicatorAspectScores[i].market || 0,
-                    indicatorAspectScores[i].organization || 0,
-                    indicatorAspectScores[i].manufacturing || 0,
-                    indicatorAspectScores[i].partnership || 0,
-                    indicatorAspectScores[i].investment || 0,
-                    indicatorAspectScores[i].risk || 0
+                    indScores.technology || 0,
+                    indScores.market || 0,
+                    indScores.organization || 0,
+                    indScores.manufacturing || 0,
+                    indScores.partnership || 0,
+                    indScores.investment || 0,
+                    indScores.risk || 0
                 ];
                 
                 const ctx = document.getElementById('indicator' + i + 'SpiderChart');
@@ -826,8 +1274,9 @@
             };
             
             for (let i = 1; i <= 6; i++) {
+                const indQuestions = questionScores[i] || {};
                 aspects.forEach(aspect => {
-                    const scores = questionScores[i][aspect] || [];
+                    const scores = indQuestions[aspect] || [];
                     if (scores.length === 0) return;
                     
                     const labels = scores.map((_, index) => 'Q' + (index + 1));
