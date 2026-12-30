@@ -363,11 +363,7 @@
                 <td>{{ $inovasi->title }}</td>
             </tr>
             <tr>
-                <td class="font-bold">Sub Judul</td>
-                <td>{{ $inovasi->sub_title }}</td>
-            </tr>
-            <tr>
-                <td class="font-bold">Pengenalan</td>
+                <td class="font-bold">Ringkasan</td>
                 <td>{{ $inovasi->introduction }}</td>
             </tr>
             <tr>
@@ -382,38 +378,34 @@
                 <td class="font-bold">Paten</td>
                 <td>{{ $inovasi->patent }}</td>
             </tr>
+            @if(filled($inovasi->tech_preparation))
             <tr>
-                <td class="font-bold">Kesiapan Teknologi</td>
+                <td class="font-bold">Kesiapan Teknologi (TRL)</td>
                 <td>{{ $inovasi->tech_preparation }}</td>
             </tr>
+            @endif
+            @if(filled($inovasi->market_preparation))
             <tr>
-                <td class="font-bold">Kesiapan Pasar</td>
+                <td class="font-bold">Kesiapan Pasar (MRL)</td>
                 <td>{{ $inovasi->market_preparation }}</td>
             </tr>
+            @endif
         </table>
 
         <div class="mb-20">
             <div class="font-bold mb-10">Kontak Person:</div>
             <div class="info-grid">
                 <div class="info-item">
-                    <span class="info-label">Nama:</span>
+                    <span class="info-label">Nama Lengkap:</span>
                     <span class="info-value">{{ $inovasi->name }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Telepon:</span>
-                    <span class="info-value">{{ $inovasi->phone }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Mobile:</span>
-                    <span class="info-value">{{ $inovasi->mobile }}</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Fax:</span>
-                    <span class="info-value">{{ $inovasi->fax }}</span>
                 </div>
                 <div class="info-item">
                     <span class="info-label">Email:</span>
                     <span class="info-value">{{ $inovasi->email }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">No HP:</span>
+                    <span class="info-value">{{ $inovasi->mobile }}</span>
                 </div>
             </div>
         </div>

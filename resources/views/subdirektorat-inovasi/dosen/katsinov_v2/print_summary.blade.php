@@ -439,6 +439,65 @@
             </div>
         </div>
         
+        {{-- Form Judul Inovasi (after Informasi Detail) --}}
+        @if(!empty($inovasi))
+        <div class="supporting-section">
+            <div class="supporting-header">Form Judul Inovasi</div>
+            <div class="supporting-body">
+                <table class="kv-table">
+                    <tr>
+                        <th>Judul Inovasi</th>
+                        <td>{{ $inovasi->title ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Pendahuluan</th>
+                        <td class="pre-line">{{ $inovasi->introduction ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Produk Teknologi</th>
+                        <td class="pre-line">{{ $inovasi->tech_product ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Keunggulan</th>
+                        <td class="pre-line">{{ $inovasi->supremacy ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Status Paten/HKI</th>
+                        <td class="pre-line">{{ $inovasi->patent ?: '-' }}</td>
+                    </tr>
+                    @if(filled($inovasi->tech_preparation))
+                    <tr>
+                        <th>Kesiapan Teknologi (TRL)</th>
+                        <td class="pre-line">{{ $inovasi->tech_preparation }}</td>
+                    </tr>
+                    @endif
+                    @if(filled($inovasi->market_preparation))
+                    <tr>
+                        <th>Kesiapan Pasar (MRL)</th>
+                        <td class="pre-line">{{ $inovasi->market_preparation }}</td>
+                    </tr>
+                    @endif
+                </table>
+
+                <div class="supporting-subtitle">Kontak Person</div>
+                <table class="kv-table">
+                    <tr>
+                        <th>Nama Lengkap</th>
+                        <td>{{ $inovasi->name ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Email</th>
+                        <td>{{ $inovasi->email ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>No HP</th>
+                        <td>{{ $inovasi->mobile ?: '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        @endif
+
         {{-- Overall Score --}}
         @php
             $avgScore = $overallAverage;
@@ -629,93 +688,16 @@
         @endforeach
         
         {{-- Form Pendukung Lainnya --}}
-        @if(isset($inovasi) || isset($informasi) || (isset($lampiran) && $lampiran->count() > 0))
+        @if(!empty($informasi) || (isset($lampiran) && $lampiran->count() > 0))
             <div class="page-break"></div>
             <h2 style="color: #277177; text-align: center; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid #277177;">
                 LAMPIRAN FORM PENDUKUNG
             </h2>
 
-            {{-- Form Judul Inovasi --}}
-            @if(!empty($inovasi))
-            <div class="supporting-section">
-                <div class="supporting-header">1. Form Judul Inovasi</div>
-                <div class="supporting-body">
-                    <table class="kv-table">
-                        <tr>
-                            <th>Judul Inovasi</th>
-                            <td>{{ $inovasi->title ?: '-' }}</td>
-                        </tr>
-                        @if(filled($inovasi->sub_title))
-                        <tr>
-                            <th>Sub Judul</th>
-                            <td>{{ $inovasi->sub_title }}</td>
-                        </tr>
-                        @endif
-                        <tr>
-                            <th>Pendahuluan</th>
-                            <td class="pre-line">{{ $inovasi->introduction ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Produk Teknologi</th>
-                            <td class="pre-line">{{ $inovasi->tech_product ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Keunggulan</th>
-                            <td class="pre-line">{{ $inovasi->supremacy ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Status Paten/HKI</th>
-                            <td class="pre-line">{{ $inovasi->patent ?: '-' }}</td>
-                        </tr>
-                        @if(filled($inovasi->tech_preparation))
-                        <tr>
-                            <th>Kesiapan Teknologi (TRL)</th>
-                            <td class="pre-line">{{ $inovasi->tech_preparation }}</td>
-                        </tr>
-                        @endif
-                        @if(filled($inovasi->market_preparation))
-                        <tr>
-                            <th>Kesiapan Pasar (MRL)</th>
-                            <td class="pre-line">{{ $inovasi->market_preparation }}</td>
-                        </tr>
-                        @endif
-                    </table>
-
-                    <div class="supporting-subtitle">Kontak Person</div>
-                    <table class="kv-table">
-                        <tr>
-                            <th>Nama Lengkap</th>
-                            <td>{{ $inovasi->name ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>Email</th>
-                            <td>{{ $inovasi->email ?: '-' }}</td>
-                        </tr>
-                        <tr>
-                            <th>No HP</th>
-                            <td>{{ $inovasi->mobile ?: '-' }}</td>
-                        </tr>
-                        @if(filled($inovasi->phone))
-                        <tr>
-                            <th>Telepon</th>
-                            <td>{{ $inovasi->phone }}</td>
-                        </tr>
-                        @endif
-                        @if(filled($inovasi->fax))
-                        <tr>
-                            <th>Fax</th>
-                            <td>{{ $inovasi->fax }}</td>
-                        </tr>
-                        @endif
-                    </table>
-                </div>
-            </div>
-            @endif
-
             {{-- Form Informasi Dasar --}}
             @if(!empty($informasi))
             <div class="supporting-section">
-                <div class="supporting-header">2. Form Informasi Dasar</div>
+                <div class="supporting-header">1. Form Informasi Dasar</div>
                 <div class="supporting-body">
                     <div class="supporting-subtitle">a) Informasi Inovator</div>
                     <table class="kv-table">
@@ -735,12 +717,6 @@
                             <th>Phone</th>
                             <td>{{ $informasi->phone ?: '-' }}</td>
                         </tr>
-                        @if(filled($informasi->fax))
-                        <tr>
-                            <th>Fax</th>
-                            <td>{{ $informasi->fax }}</td>
-                        </tr>
-                        @endif
                     </table>
 
                     @if(!empty($informasi_team) && count($informasi_team) > 0)
@@ -953,7 +929,7 @@
 
             {{-- Form Lampiran --}}
             <div class="supporting-section">
-                <div class="supporting-header">3. Form Lampiran</div>
+                <div class="supporting-header">2. Form Lampiran</div>
                 <div class="supporting-body">
                     @php
                         $lampiranByAspek = isset($lampiran) ? $lampiran->groupBy('type') : collect();
