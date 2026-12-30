@@ -18,7 +18,10 @@
                     </ol>
                 </nav>
             </div>
-            <div>
+            <div class="d-flex gap-2">
+                <a href="{{ route('subdirektorat-inovasi.dosen.katsinov-v2.print-summary', $katsinov->id) }}" target="_blank" class="btn btn-info">
+                    <i class='bx bx-printer'></i> Print Summary
+                </a>
                 <a href="{{ route('admin_inovasi.katsinov-v2.show', $katsinov->id) }}" class="btn btn-secondary">
                     <i class='bx bx-arrow-back'></i> Back to Detail
                 </a>
