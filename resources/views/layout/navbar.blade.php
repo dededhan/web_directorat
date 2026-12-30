@@ -48,11 +48,11 @@
             <li><a href="{{ route('hackaton.info') }}" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">HACKATHON</a></li>
             <li><a href="https://sso.unj.ac.id/login" class="text-white hover:text-yellow-400 transition-colors whitespace-nowrap">SSO</a></li>
             <li>
-                <a href="{{ route('direktorat_office.dashboard') }}"
+                <!-- <a href="{{ route('direktorat_office.dashboard') }}"
                    title="Dashboard Surat Resmi Kampus & Cek Kinerja Direktorat"
                    class="hover:text-yellow-400 transition-colors whitespace-nowrap {{ request()->routeIs('direktorat_office.*') ? 'text-yellow-400 font-semibold' : 'text-white' }}">
                     SURAT &amp; KINERJA
-                </a>
+                </a> -->
             </li>
             
             {{-- Language Switcher --}}
