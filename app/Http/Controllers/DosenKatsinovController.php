@@ -162,39 +162,7 @@ class DosenKatsinovController extends Controller
             6 => $setting ? $setting->threshold_indicator_6 : 80.0,
         ];
 
-        $totalRowsPerIndicator = [1 => 22, 2 => 21, 3 => 21, 4 => 22, 5 => 24, 6 => 14];
-        $maxFilledIndicator = (int) ($katsinov->responses->max('indicator_number') ?? 0);
-        $indicatorResults = [];
-        $highestPassedIndicator = 0;
-        $stillPassing = true;
-
-        for ($i = 1; $i <= $maxFilledIndicator; $i++) {
-            $responses = $katsinov->responses->where('indicator_number', $i);
-            $totalRows = $totalRowsPerIndicator[$i] ?? 0;
-            $totalScore = (int) $responses->sum('score');
-            $maxScore = $totalRows * 5;
-            $percentage = $maxScore > 0 ? round(($totalScore / $maxScore) * 100, 1) : 0.0;
-            $threshold = (float) ($thresholds[$i] ?? 80.0);
-            $passed = $responses->isNotEmpty() && $percentage >= $threshold;
-
-            if ($stillPassing && $passed) {
-                $highestPassedIndicator = $i;
-            } else {
-                $stillPassing = false;
-            }
-
-            $indicatorResults[$i] = [
-                'indicator' => $i,
-                'percentage' => $percentage,
-                'total_score' => $totalScore,
-                'max_score' => $maxScore,
-                'answered_count' => $responses->count(),
-                'total_rows' => $totalRows,
-                'threshold' => $threshold,
-                'passed' => $passed,
-                'filled' => $responses->isNotEmpty(),
-            ];
-        }
+        $indicatorAchievement = $this->buildIndicatorResults($katsinov, $thresholds);
 
         $data = [
             'katsinov' => $katsinov,
@@ -204,9 +172,9 @@ class DosenKatsinovController extends Controller
             'indicatorFour' => $katsinov->responses->where('indicator_number', 4)->values(),
             'indicatorFive' => $katsinov->responses->where('indicator_number', 5)->values(),
             'indicatorSix' => $katsinov->responses->where('indicator_number', 6)->values(),
-            'indicatorResults' => $indicatorResults,
-            'maxFilledIndicator' => $maxFilledIndicator,
-            'highestPassedIndicator' => $highestPassedIndicator,
+            'indicatorResults' => $indicatorAchievement['indicatorResults'],
+            'maxFilledIndicator' => $indicatorAchievement['maxFilledIndicator'],
+            'highestPassedIndicator' => $indicatorAchievement['highestPassedIndicator'],
             'notes' => $notes,
             'min_percentage_js' => $minPercentage
         ];
@@ -1205,6 +1173,8 @@ class DosenKatsinovController extends Controller
             6 => $setting ? $setting->threshold_indicator_6 : 80.0,
         ];
 
+        $indicatorAchievement = $this->buildIndicatorResults($katsinov, $thresholds);
+
         return [
             'indicatorScores' => $indicatorScores,
             'overallAverage' => $overallAverage,
@@ -1216,6 +1186,55 @@ class DosenKatsinovController extends Controller
             'indicatorAspectScoresJson' => json_encode($indicatorAspectScores),
             'questionScoresJson' => json_encode($questionScores),
             'thresholds' => $thresholds,
+            'indicatorResults' => $indicatorAchievement['indicatorResults'],
+            'maxFilledIndicator' => $indicatorAchievement['maxFilledIndicator'],
+            'highestPassedIndicator' => $indicatorAchievement['highestPassedIndicator'],
+        ];
+    }
+
+    /**
+     * Build indicator achievement breakdown up to the highest filled indicator
+     */
+    private function buildIndicatorResults(Katsinov $katsinov, array $thresholds): array
+    {
+        $totalRowsPerIndicator = [1 => 22, 2 => 21, 3 => 21, 4 => 22, 5 => 24, 6 => 14];
+        $maxFilledIndicator = (int) ($katsinov->responses->max('indicator_number') ?? 0);
+        $indicatorResults = [];
+        $highestPassedIndicator = 0;
+        $stillPassing = true;
+
+        for ($i = 1; $i <= $maxFilledIndicator; $i++) {
+            $responses = $katsinov->responses->where('indicator_number', $i);
+            $totalRows = $totalRowsPerIndicator[$i] ?? 0;
+            $totalScore = (int) $responses->sum('score');
+            $maxScore = $totalRows * 5;
+            $percentage = $maxScore > 0 ? round(($totalScore / $maxScore) * 100, 1) : 0.0;
+            $threshold = (float) ($thresholds[$i] ?? 80.0);
+            $passed = $responses->isNotEmpty() && $percentage >= $threshold;
+
+            if ($stillPassing && $passed) {
+                $highestPassedIndicator = $i;
+            } else {
+                $stillPassing = false;
+            }
+
+            $indicatorResults[$i] = [
+                'indicator' => $i,
+                'percentage' => $percentage,
+                'total_score' => $totalScore,
+                'max_score' => $maxScore,
+                'answered_count' => $responses->count(),
+                'total_rows' => $totalRows,
+                'threshold' => $threshold,
+                'passed' => $passed,
+                'filled' => $responses->isNotEmpty(),
+            ];
+        }
+
+        return [
+            'indicatorResults' => $indicatorResults,
+            'maxFilledIndicator' => $maxFilledIndicator,
+            'highestPassedIndicator' => $highestPassedIndicator,
         ];
     }
 

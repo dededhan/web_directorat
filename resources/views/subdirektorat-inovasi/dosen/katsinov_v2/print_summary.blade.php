@@ -298,6 +298,123 @@
             }
         }
         
+        /* Capaian Form KATSINOV */
+        .capaian-section {
+            background: #fff;
+            border: 1.5px solid #d6dde0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+
+        .capaian-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .capaian-header h3 {
+            color: #1f2937;
+            font-size: 13pt;
+            margin-bottom: 2px;
+        }
+
+        .capaian-subtitle {
+            color: #6b7280;
+            font-size: 9pt;
+        }
+
+        .capaian-pills {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .capaian-pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 8.5pt;
+            font-weight: bold;
+        }
+
+        .capaian-pill.blue { background: #dbeafe; color: #1e40af; }
+        .capaian-pill.green { background: #dcfce7; color: #166534; }
+        .capaian-pill.red { background: #fee2e2; color: #991b1b; }
+
+        .capaian-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .capaian-card {
+            border: 1px solid #d6dde0;
+            border-radius: 6px;
+            padding: 11px;
+            page-break-inside: avoid;
+        }
+
+        .capaian-card.passed { background: #f0fdf4; border-color: #bbf7d0; }
+        .capaian-card.failed { background: #fef2f2; border-color: #fecaca; }
+
+        .capaian-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 9.5pt;
+            font-weight: bold;
+        }
+
+        .capaian-score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+        }
+
+        .capaian-percent {
+            font-size: 17pt;
+            font-weight: bold;
+        }
+
+        .capaian-percent.passed { color: #15803d; }
+        .capaian-percent.failed { color: #b91c1c; }
+
+        .capaian-min {
+            font-size: 8.5pt;
+            color: #6b7280;
+        }
+
+        .capaian-bar {
+            width: 100%;
+            height: 7px;
+            background: #e5e7eb;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 7px;
+        }
+
+        .capaian-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        .capaian-bar-fill.passed { background: #22c55e; }
+        .capaian-bar-fill.failed { background: #ef4444; }
+
+        .capaian-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8.5pt;
+            color: #4b5563;
+        }
+
         /* Supporting Forms */
         .supporting-section {
             margin-bottom: 22px;
@@ -439,6 +556,63 @@
             </div>
         </div>
         
+        {{-- Capaian Form KATSINOV (after Informasi Detail) --}}
+        <div class="capaian-section">
+            <div class="capaian-header">
+                <div>
+                    <h3>Capaian Form KATSINOV</h3>
+                    <div class="capaian-subtitle">Persentase capaian dari KATSINOV 1 hingga indikator terakhir yang diisi.</div>
+                </div>
+                @if(($maxFilledIndicator ?? 0) > 0)
+                    <div class="capaian-pills">
+                        <span class="capaian-pill blue">Diisi s.d. KATSINOV {{ $maxFilledIndicator }}</span>
+                        <span class="capaian-pill {{ ($highestPassedIndicator ?? 0) > 0 ? 'green' : 'red' }}">
+                            {{ ($highestPassedIndicator ?? 0) > 0 ? 'Tercapai s.d. KATSINOV ' . $highestPassedIndicator : 'Belum ada indikator tercapai' }}
+                        </span>
+                    </div>
+                @endif
+            </div>
+
+            @if(!empty($indicatorResults) && count($indicatorResults) > 0)
+                <div class="capaian-grid">
+                    @foreach($indicatorResults as $item)
+                        @php
+                            $barWidth = min(100, max(0, $item['percentage']));
+                            $stateClass = $item['passed'] ? 'passed' : 'failed';
+                            $pillClass = $item['passed'] ? 'green' : 'red';
+                        @endphp
+                        <div class="capaian-card {{ $stateClass }}">
+                            <div class="capaian-card-top">
+                                <span>KATSINOV {{ $item['indicator'] }}</span>
+                                <span class="capaian-pill {{ $pillClass }}">
+                                    @if(!$item['filled'])
+                                        Belum diisi
+                                    @elseif($item['passed'])
+                                        Tercapai
+                                    @else
+                                        Belum Tercapai
+                                    @endif
+                                </span>
+                            </div>
+                            <div class="capaian-score-row">
+                                <span class="capaian-percent {{ $stateClass }}">{{ number_format($item['percentage'], 1) }}%</span>
+                                <span class="capaian-min">Min. {{ number_format($item['threshold'], 1) }}%</span>
+                            </div>
+                            <div class="capaian-bar">
+                                <div class="capaian-bar-fill {{ $stateClass }}" style="width: {{ $barWidth }}%;"></div>
+                            </div>
+                            <div class="capaian-meta">
+                                <span>Skor: {{ $item['total_score'] }} / {{ $item['max_score'] }}</span>
+                                <span>Terjawab: {{ $item['answered_count'] }} / {{ $item['total_rows'] }}</span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p style="font-size: 9.5pt; color: #6b7280;">Belum ada penilaian KATSINOV yang diisi.</p>
+            @endif
+        </div>
+
         {{-- Form Judul Inovasi (after Informasi Detail) --}}
         @if(!empty($inovasi))
         <div class="supporting-section">
