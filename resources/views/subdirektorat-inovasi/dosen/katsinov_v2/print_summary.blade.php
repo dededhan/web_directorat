@@ -14,13 +14,47 @@
             padding: 0;
             box-sizing: border-box;
         }
+
+        html, body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
         
         body {
             font-family: 'Arial', sans-serif;
-            font-size: 11pt;
+            font-size: 10.5pt;
             line-height: 1.4;
             color: #333;
             background: white;
+        }
+
+        /* Print Control Buttons (screen only) */
+        .print-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+        }
+
+        .print-controls button {
+            padding: 10px 20px;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .print-controls .btn-print {
+            background: #0d6efd;
+        }
+
+        .print-controls .btn-close {
+            background: #6c757d;
         }
         
         .container {
@@ -32,19 +66,21 @@
         /* Header */
         .header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
             border-bottom: 3px solid #277177;
-            padding-bottom: 15px;
+            padding-bottom: 12px;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
         
         .header h1 {
-            font-size: 20pt;
+            font-size: 19pt;
             color: #277177;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
         }
         
         .header h2 {
-            font-size: 14pt;
+            font-size: 13pt;
             color: #555;
             font-weight: normal;
         }
@@ -52,32 +88,40 @@
         /* Innovation Details */
         .innovation-details {
             background: #f8f9fa;
-            border: 2px solid #277177;
+            border: 1.5px solid #277177;
             border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 20px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
         
         .innovation-details h3 {
             color: #277177;
             margin-bottom: 10px;
-            font-size: 14pt;
+            font-size: 12.5pt;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #d1e3e5;
         }
         
         .info-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            gap: 6px 20px;
         }
         
         .info-item {
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+            font-size: 9.5pt;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
         
         .info-item strong {
             color: #277177;
             display: block;
-            margin-bottom: 2px;
+            margin-bottom: 1px;
+            font-size: 9pt;
         }
         
         /* Overall Score */
@@ -141,21 +185,39 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
+            table-layout: fixed;
+            break-inside: auto;
+            page-break-inside: auto;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
         
         table th {
             background: #277177;
             color: white;
-            padding: 10px;
+            padding: 8px 10px;
             text-align: left;
-            font-size: 10pt;
+            font-size: 9.5pt;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
         
         table td {
-            padding: 8px 10px;
+            padding: 7px 10px;
             border-bottom: 1px solid #ddd;
-            font-size: 10pt;
+            font-size: 9.5pt;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
         
         table tr:nth-child(even) {
@@ -164,24 +226,29 @@
         
         /* Indicator Section */
         .indicator-section {
-            margin-bottom: 25px;
-            page-break-inside: avoid;
+            margin-bottom: 20px;
         }
         
         .indicator-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 12px 15px;
+            padding: 11px 15px;
             border-radius: 8px 8px 0 0;
-            font-size: 12pt;
+            font-size: 11.5pt;
             font-weight: bold;
+            break-inside: avoid;
+            page-break-inside: avoid;
+            break-after: avoid;
+            page-break-after: avoid;
         }
         
         .indicator-body {
-            border: 2px solid #667eea;
+            border: 1.5px solid #667eea;
             border-top: none;
             border-radius: 0 0 8px 8px;
-            padding: 15px;
+            padding: 14px;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
         }
         
         /* Aspect Cards */
@@ -189,14 +256,18 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            margin-top: 15px;
+            margin-top: 12px;
+            align-items: start;
         }
         
         .aspect-card {
             border: 1px solid #ddd;
             border-radius: 6px;
             padding: 10px;
+            break-inside: avoid;
             page-break-inside: avoid;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
         
         .aspect-card-header {
@@ -250,51 +321,96 @@
         /* Chart Container */
         .chart-container {
             position: relative;
-            margin: 15px auto;
+            margin: 10px auto;
+            break-inside: avoid;
             page-break-inside: avoid;
+        }
+
+        .chart-container canvas {
+            max-width: 100% !important;
         }
         
         .chart-wrapper {
             background: white;
-            padding: 15px;
+            padding: 12px 14px;
             border-radius: 8px;
             border: 1px solid #ddd;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
         
         .chart-title {
             text-align: center;
-            font-size: 11pt;
+            font-size: 10.5pt;
             font-weight: bold;
             color: #277177;
-            margin-bottom: 10px;
+            margin-bottom: 6px;
+        }
+
+        .page-break {
+            height: 0;
+            margin: 0;
+            padding: 0;
         }
         
         /* Print Styles */
+        @page {
+            size: A4 portrait;
+            margin: 12mm;
+        }
+
         @media print {
-            body {
+            html, body {
                 margin: 0;
                 padding: 0;
+                background: white;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
             
             .container {
                 max-width: 100%;
-                padding: 10mm;
+                width: 100%;
+                padding: 0;
+                margin: 0;
             }
             
             .page-break {
                 page-break-before: always;
+                break-before: page;
             }
             
-            .no-print {
-                display: none;
+            .no-print,
+            .print-controls {
+                display: none !important;
+                visibility: hidden !important;
             }
-            
+
+            .innovation-details,
+            .capaian-section,
+            .capaian-card,
+            .aspect-card,
+            .chart-wrapper,
+            .chart-container,
+            .footer,
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .supporting-page-title,
+            .supporting-header,
+            .supporting-subtitle,
+            .indicator-header,
+            h2, h3, h4 {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .supporting-section,
             .indicator-section {
-                page-break-inside: avoid;
-            }
-            
-            .chart-container {
-                page-break-inside: avoid;
+                break-inside: auto;
+                page-break-inside: auto;
             }
         }
         
@@ -303,8 +419,9 @@
             background: #fff;
             border: 1.5px solid #d6dde0;
             border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 20px;
+            padding: 13px 15px;
+            margin-bottom: 16px;
+            break-inside: avoid;
             page-break-inside: avoid;
         }
 
@@ -314,18 +431,18 @@
             align-items: flex-start;
             gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .capaian-header h3 {
             color: #1f2937;
-            font-size: 13pt;
+            font-size: 12pt;
             margin-bottom: 2px;
         }
 
         .capaian-subtitle {
             color: #6b7280;
-            font-size: 9pt;
+            font-size: 8.5pt;
         }
 
         .capaian-pills {
@@ -336,10 +453,12 @@
 
         .capaian-pill {
             display: inline-block;
-            padding: 3px 10px;
+            padding: 2px 8px;
             border-radius: 999px;
-            font-size: 8.5pt;
+            font-size: 7.5pt;
             font-weight: bold;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .capaian-pill.blue { background: #dbeafe; color: #1e40af; }
@@ -349,14 +468,16 @@
         .capaian-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
+            gap: 8px;
         }
 
         .capaian-card {
             border: 1px solid #d6dde0;
             border-radius: 6px;
-            padding: 11px;
+            padding: 9px 10px;
+            break-inside: avoid;
             page-break-inside: avoid;
+            overflow: hidden;
         }
 
         .capaian-card.passed { background: #f0fdf4; border-color: #bbf7d0; }
@@ -366,8 +487,10 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 6px;
-            font-size: 9.5pt;
+            gap: 4px;
+            flex-wrap: wrap;
+            margin-bottom: 5px;
+            font-size: 8.5pt;
             font-weight: bold;
         }
 
@@ -375,11 +498,12 @@
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            margin-bottom: 6px;
+            gap: 4px;
+            margin-bottom: 5px;
         }
 
         .capaian-percent {
-            font-size: 17pt;
+            font-size: 15pt;
             font-weight: bold;
         }
 
@@ -387,17 +511,18 @@
         .capaian-percent.failed { color: #b91c1c; }
 
         .capaian-min {
-            font-size: 8.5pt;
+            font-size: 7.8pt;
             color: #6b7280;
+            white-space: nowrap;
         }
 
         .capaian-bar {
             width: 100%;
-            height: 7px;
+            height: 6px;
             background: #e5e7eb;
             border-radius: 999px;
             overflow: hidden;
-            margin-bottom: 7px;
+            margin-bottom: 6px;
         }
 
         .capaian-bar-fill {
@@ -411,92 +536,154 @@
         .capaian-meta {
             display: flex;
             justify-content: space-between;
-            font-size: 8.5pt;
+            gap: 4px;
+            font-size: 7.8pt;
             color: #4b5563;
         }
 
         /* Supporting Forms */
+        .supporting-page-title {
+            color: #277177;
+            text-align: center;
+            font-size: 14pt;
+            margin-bottom: 14px;
+            padding-bottom: 7px;
+            border-bottom: 2px solid #277177;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
         .supporting-section {
-            margin-bottom: 22px;
-            page-break-inside: avoid;
+            margin-bottom: 18px;
         }
 
         .supporting-header {
             background: #277177;
             color: white;
-            padding: 10px 14px;
+            padding: 9px 14px;
             border-radius: 6px 6px 0 0;
-            font-size: 12pt;
+            font-size: 11.5pt;
             font-weight: bold;
+            break-inside: avoid;
+            page-break-inside: avoid;
+            break-after: avoid;
+            page-break-after: avoid;
         }
 
         .supporting-body {
             border: 1.5px solid #277177;
             border-top: none;
             border-radius: 0 0 6px 6px;
-            padding: 14px;
+            padding: 12px 14px;
+            -webkit-box-decoration-break: clone;
+            box-decoration-break: clone;
         }
 
         .supporting-subtitle {
-            font-size: 10.5pt;
+            font-size: 10pt;
             font-weight: bold;
             color: #277177;
             margin: 12px 0 6px;
             padding-bottom: 3px;
             border-bottom: 1px solid #d1e3e5;
+            break-inside: avoid;
+            page-break-inside: avoid;
+            break-after: avoid;
+            page-break-after: avoid;
         }
 
         .supporting-subtitle:first-child {
             margin-top: 0;
         }
 
+        .supporting-body table {
+            border: 1px solid #d6dde0;
+            margin-bottom: 10px;
+            table-layout: fixed;
+        }
+
+        .supporting-body table:last-child {
+            margin-bottom: 0;
+        }
+
+        .supporting-body table th,
+        .supporting-body table td {
+            border: 1px solid #d6dde0;
+            padding: 6px 8px;
+            font-size: 9pt;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .supporting-body table thead th {
+            background: #277177;
+            color: white;
+            font-weight: bold;
+        }
+
         .kv-table {
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 10px;
+            table-layout: fixed;
         }
 
+        .supporting-body .kv-table th,
+        .supporting-body .kv-table td,
         .kv-table th,
         .kv-table td {
             border: 1px solid #d6dde0;
             padding: 6px 10px;
-            font-size: 9.5pt;
+            font-size: 9pt;
             vertical-align: top;
             text-align: left;
             background: #fff;
             color: #333;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
+        .supporting-body .kv-table th,
         .kv-table th {
-            width: 30%;
+            width: 28%;
             background: #f2f7f8;
             color: #1f4f53;
             font-weight: bold;
         }
 
+        .supporting-body .kv-table td,
+        .kv-table td {
+            width: 72%;
+        }
+
         .pre-line {
             white-space: pre-line;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         /* Footer */
         .footer {
             text-align: center;
-            margin-top: 30px;
-            padding-top: 15px;
+            margin-top: 24px;
+            padding-top: 12px;
             border-top: 2px solid #277177;
-            font-size: 9pt;
+            font-size: 8.5pt;
             color: #666;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
     </style>
 </head>
 <body>
     {{-- Print Control Buttons - Hidden when printing --}}
-    <div class="print-controls no-print" style="position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; gap: 10px;">
-        <button onclick="window.print()" style="padding: 10px 20px; background: #0d6efd; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-            <i style="margin-right: 5px;">🖨️</i> Print / Download PDF
+    <div class="print-controls no-print">
+        <button type="button" class="btn-print" onclick="window.print()">
+            <span style="margin-right: 5px;">🖨️</span> Print / Download PDF
         </button>
-        <button onclick="window.close()" style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-            <i style="margin-right: 5px;">✖️</i> Close
+        <button type="button" class="btn-close" onclick="window.close()">
+            <span style="margin-right: 5px;">✖️</span> Close
         </button>
     </div>
     
@@ -621,34 +808,34 @@
                 <table class="kv-table">
                     <tr>
                         <th>Judul Inovasi</th>
-                        <td>{{ $inovasi->title ?: '-' }}</td>
+                        <td>{{ trim($inovasi->title ?? '') ?: '-' }}</td>
                     </tr>
                     <tr>
                         <th>Ringkasan</th>
-                        <td class="pre-line">{{ $inovasi->introduction ?: '-' }}</td>
+                        <td class="pre-line">{{ trim($inovasi->introduction ?? '') ?: '-' }}</td>
                     </tr>
                     <tr>
                         <th>Produk Teknologi</th>
-                        <td class="pre-line">{{ $inovasi->tech_product ?: '-' }}</td>
+                        <td class="pre-line">{{ trim($inovasi->tech_product ?? '') ?: '-' }}</td>
                     </tr>
                     <tr>
                         <th>Keunggulan</th>
-                        <td class="pre-line">{{ $inovasi->supremacy ?: '-' }}</td>
+                        <td class="pre-line">{{ trim($inovasi->supremacy ?? '') ?: '-' }}</td>
                     </tr>
                     <tr>
                         <th>Status Paten/HKI</th>
-                        <td class="pre-line">{{ $inovasi->patent ?: '-' }}</td>
+                        <td class="pre-line">{{ trim($inovasi->patent ?? '') ?: '-' }}</td>
                     </tr>
                     @if(filled($inovasi->tech_preparation))
                     <tr>
                         <th>Kesiapan Teknologi (TRL)</th>
-                        <td class="pre-line">{{ $inovasi->tech_preparation }}</td>
+                        <td class="pre-line">{{ trim($inovasi->tech_preparation) }}</td>
                     </tr>
                     @endif
                     @if(filled($inovasi->market_preparation))
                     <tr>
                         <th>Kesiapan Pasar (MRL)</th>
-                        <td class="pre-line">{{ $inovasi->market_preparation }}</td>
+                        <td class="pre-line">{{ trim($inovasi->market_preparation) }}</td>
                     </tr>
                     @endif
                 </table>
@@ -684,20 +871,20 @@
         {{-- Overall Aspect Charts --}}
         <div class="page-break"></div>
         
-        <h3 style="color: #277177; margin-bottom: 15px; text-align: center;">Visualisasi Skor Aspek</h3>
+        <h3 style="color: #277177; margin-bottom: 12px; text-align: center;">Visualisasi Skor Aspek</h3>
         
         {{-- Bar Chart --}}
-        <div class="chart-wrapper" style="margin-bottom: 20px;">
+        <div class="chart-wrapper" style="margin-bottom: 14px;">
             <div class="chart-title">Skor Keseluruhan Per Aspek (Bar Chart)</div>
-            <div class="chart-container" style="height: 400px;">
+            <div class="chart-container" style="height: 290px;">
                 <canvas id="overallBarChart"></canvas>
             </div>
         </div>
         
         {{-- Radar Chart --}}
-        <div class="chart-wrapper" style="margin-bottom: 20px;">
+        <div class="chart-wrapper" style="margin-bottom: 16px;">
             <div class="chart-title">Skor Keseluruhan Per Aspek (Radar Chart)</div>
-            <div class="chart-container" style="height: 400px;">
+            <div class="chart-container" style="height: 290px;">
                 <canvas id="overallRadarChart"></canvas>
             </div>
         </div>
@@ -707,9 +894,9 @@
         <table>
             <thead>
                 <tr>
-                    <th>Aspek</th>
-                    <th width="20%" style="text-align: center;">Skor</th>
-                    <th width="20%" style="text-align: center;">Status</th>
+                    <th style="width: 60%;">Aspek</th>
+                    <th style="width: 20%; text-align: center;">Skor</th>
+                    <th style="width: 20%; text-align: center;">Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -761,16 +948,16 @@
                 </div>
                 <div class="indicator-body">
                     {{-- Charts Row: Spider Chart + Bar Chart --}}
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                         <div class="chart-wrapper">
                             <div class="chart-title">Spider Chart - KATSINOV {{ $index }}</div>
-                            <div class="chart-container" style="height: 350px;">
+                            <div class="chart-container" style="height: 270px;">
                                 <canvas id="indicator{{ $index }}SpiderChart"></canvas>
                             </div>
                         </div>
                         <div class="chart-wrapper">
                             <div class="chart-title">Bar Chart - KATSINOV {{ $index }}</div>
-                            <div class="chart-container" style="height: 350px;">
+                            <div class="chart-container" style="height: 270px;">
                                 <canvas id="indicator{{ $index }}BarChart"></canvas>
                             </div>
                         </div>
@@ -781,9 +968,9 @@
                     <table>
                         <thead>
                             <tr>
-                                <th>Aspek</th>
-                                <th width="20%" style="text-align: center;">Skor</th>
-                                <th width="20%" style="text-align: center;">Status</th>
+                                <th style="width: 60%;">Aspek</th>
+                                <th style="width: 20%; text-align: center;">Skor</th>
+                                <th style="width: 20%; text-align: center;">Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -856,7 +1043,7 @@
                 </div>
             </div>
             
-            @if($index < count($indicatorScores))
+            @if(!$loop->last)
                 <div class="page-break"></div>
             @endif
         @endforeach
@@ -864,7 +1051,7 @@
         {{-- Form Pendukung Lainnya --}}
         @if(!empty($informasi) || (isset($lampiran) && $lampiran->count() > 0))
             <div class="page-break"></div>
-            <h2 style="color: #277177; text-align: center; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid #277177;">
+            <h2 class="supporting-page-title">
                 LAMPIRAN FORM PENDUKUNG
             </h2>
 
@@ -898,9 +1085,9 @@
                     <table>
                         <thead>
                             <tr>
-                                <th width="8%">No</th>
-                                <th>Nama</th>
-                                <th>Keahlian</th>
+                                <th style="width: 7%;">No</th>
+                                <th style="width: 47%;">Nama</th>
+                                <th style="width: 46%;">Keahlian</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -964,10 +1151,10 @@
                     <table>
                         <thead>
                             <tr>
-                                <th width="8%">No</th>
-                                <th>Tahun ke-</th>
-                                <th>Total Dana</th>
-                                <th>Sumber Dana</th>
+                                <th style="width: 7%;">No</th>
+                                <th style="width: 17%;">Tahun ke-</th>
+                                <th style="width: 28%;">Total Dana</th>
+                                <th style="width: 48%;">Sumber Dana</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -988,11 +1175,11 @@
                     <table>
                         <thead>
                             <tr>
-                                <th width="8%">No</th>
-                                <th>Nama Mitra</th>
-                                <th>Alamat Mitra</th>
-                                <th>Peran Mitra</th>
-                                <th>Status Kerjasama</th>
+                                <th style="width: 7%;">No</th>
+                                <th style="width: 23%;">Nama Mitra</th>
+                                <th style="width: 26%;">Alamat Mitra</th>
+                                <th style="width: 24%;">Peran Mitra</th>
+                                <th style="width: 20%;">Status Kerjasama</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1051,10 +1238,10 @@
                     <table>
                         <thead>
                             <tr>
-                                <th width="8%">No</th>
-                                <th>Uraian</th>
-                                <th width="16%">Status</th>
-                                <th width="26%">Keterangan</th>
+                                <th style="width: 7%;">No</th>
+                                <th style="width: 51%;">Uraian</th>
+                                <th style="width: 16%;">Status</th>
+                                <th style="width: 26%;">Keterangan</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1077,10 +1264,10 @@
                     <table>
                         <thead>
                             <tr>
-                                <th width="8%">No</th>
-                                <th>Uraian</th>
-                                <th width="16%">Status</th>
-                                <th width="26%">Keterangan</th>
+                                <th style="width: 7%;">No</th>
+                                <th style="width: 51%;">Uraian</th>
+                                <th style="width: 16%;">Status</th>
+                                <th style="width: 26%;">Keterangan</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1124,10 +1311,10 @@
                                 <table>
                                     <thead>
                                         <tr>
-                                            <th width="8%">No</th>
-                                            <th width="34%">Kategori</th>
-                                            <th>Nama File</th>
-                                            <th width="20%">Tanggal Upload</th>
+                                            <th style="width: 7%;">No</th>
+                                            <th style="width: 28%;">Kategori</th>
+                                            <th style="width: 45%;">Nama File</th>
+                                            <th style="width: 20%;">Tanggal Upload</th>
                                         </tr>
                                     </thead>
                                     <tbody>
